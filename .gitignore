@@ -11,6 +11,7 @@ secrets.txt
 config/secrets.json
 *.key
 *.pem
+*.secret
 
 # Python
 __pycache__/
