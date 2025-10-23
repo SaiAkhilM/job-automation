@@ -2,6 +2,10 @@
 
 AI-powered automation system that discovers, tailors, and submits job applications. Target: 20-30 applications per day.
 
+## 🔗 Repository
+
+**GitHub:** https://github.com/SaiAkhilM/job-automation
+
 ## 🚀 Quick Start
 
 ### 1. Environment Setup
