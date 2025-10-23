@@ -1,0 +1,27 @@
+{
+  "personal_info": {
+    "work_authorization": "Yes, I am authorized to work in the United States",
+    "visa_sponsorship": "No, I do not require visa sponsorship",
+    "disability_accommodation": "No",
+    "criminal_background": "No",
+    "drug_test": "Yes, I consent to drug testing if required"
+  },
+  "availability": {
+    "start_date": "I am available to start within 2 weeks",
+    "notice_period": "2 weeks",
+    "relocation": "Yes, I am willing to relocate",
+    "remote_work": "Yes, I am open to remote work arrangements"
+  },
+  "preferences": {
+    "salary_range": "Competitive compensation based on experience",
+    "employment_type": "Full-time",
+    "referral_source": "Online job search",
+    "motivation": "I am excited about the opportunity to contribute to your team and grow my skills in a dynamic environment."
+  },
+  "standard_questions": {
+    "why_interested": "I am passionate about technology and excited about the opportunity to contribute to innovative projects while developing my skills.",
+    "strengths": "Strong problem-solving abilities, quick learner, collaborative team player, and detail-oriented approach to work.",
+    "goals": "To contribute meaningfully to projects while continuously learning and growing in my technical and professional capabilities.",
+    "experience_summary": "Recent graduate with strong technical foundation and hands-on project experience, eager to apply skills in a professional setting."
+  }
+}
