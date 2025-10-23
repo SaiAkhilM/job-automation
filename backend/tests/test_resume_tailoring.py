@@ -17,11 +17,27 @@ import logging
 from pathlib import Path
 
 # Add backend to path
-sys.path.append(str(Path(__file__).parent.parent))
+backend_path = str(Path(__file__).parent.parent)
+sys.path.insert(0, backend_path)
 
-from agents.resume_tailoring import ResumeTailoringAgent
-from utils.llm_service import LLMService
-from utils.pdf_generator import PDFGenerator
+# Set PYTHONPATH environment variable
+os.environ['PYTHONPATH'] = backend_path
+
+try:
+    from agents.resume_tailoring import ResumeTailoringAgent
+    from utils.llm_service import LLMService
+    from utils.pdf_generator import PDFGenerator
+except ImportError as e:
+    print(f"Import error: {e}")
+    print("Running from project root instead...")
+    # Try running from project root
+    project_root = str(Path(__file__).parent.parent.parent)
+    os.chdir(project_root)
+    sys.path.insert(0, os.path.join(project_root, 'backend'))
+
+    from backend.agents.resume_tailoring import ResumeTailoringAgent
+    from backend.utils.llm_service import LLMService
+    from backend.utils.pdf_generator import PDFGenerator
 
 # Configure logging
 logging.basicConfig(

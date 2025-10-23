@@ -17,8 +17,17 @@ import json
 import PyPDF2
 from io import BytesIO
 
-from ..utils.llm_service import LLMService
-from ..utils.pdf_generator import PDFGenerator
+import sys
+import os
+from pathlib import Path
+
+# Add backend to path for imports
+backend_path = str(Path(__file__).parent.parent)
+if backend_path not in sys.path:
+    sys.path.insert(0, backend_path)
+
+from utils.llm_service import LLMService
+from utils.pdf_generator import PDFGenerator
 
 logger = logging.getLogger(__name__)
 

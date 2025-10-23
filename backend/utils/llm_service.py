@@ -25,6 +25,7 @@ class LLMService:
         if not self.api_key:
             raise ValueError("OPENAI_API_KEY environment variable is required")
 
+        # Initialize OpenAI client with proper configuration
         self.client = OpenAI(api_key=self.api_key)
         self.model = "gpt-4-turbo-preview"
 
