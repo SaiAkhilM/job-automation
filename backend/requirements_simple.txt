@@ -16,3 +16,7 @@ pytest==7.4.3
 
 # Utilities
 pydantic==2.5.0
+
+# Web scraping
+requests==2.31.0
+beautifulsoup4==4.12.2

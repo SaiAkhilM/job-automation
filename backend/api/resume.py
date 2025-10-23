@@ -20,13 +20,15 @@ if backend_path not in sys.path:
     sys.path.insert(0, backend_path)
 
 from agents.resume_tailoring import ResumeTailoringAgent
+from utils.job_scraper import JobScraper
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/resume", tags=["resume"])
 
-# Initialize the resume tailoring agent
+# Initialize the resume tailoring agent and job scraper
 resume_agent = ResumeTailoringAgent()
+job_scraper = JobScraper()
 
 # Pydantic models for request/response
 class JobDetails(BaseModel):
@@ -50,6 +52,25 @@ class TailorResumeResponse(BaseModel):
     pdf_path: Optional[str] = None
     overall_relevance: Optional[float] = None
     stats: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+
+# New convenient models
+class JobUrlRequest(BaseModel):
+    url: str
+    personal_info: Optional[PersonalInfo] = None
+
+class JobTextRequest(BaseModel):
+    job_text: str
+    company: Optional[str] = None
+    job_title: Optional[str] = None
+    personal_info: Optional[PersonalInfo] = None
+
+class JobDataResponse(BaseModel):
+    success: bool
+    job_title: str
+    company: str
+    job_description: str
+    formatted_json: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
 
 @router.post("/upload", summary="Upload master resume")
@@ -199,3 +220,225 @@ async def resume_service_health():
             "status": "unhealthy",
             "error": str(e)
         }
+
+# New convenience endpoints for easy job processing
+
+@router.post("/parse-url", response_model=JobDataResponse, summary="Parse job from URL")
+async def parse_job_from_url(request: JobUrlRequest):
+    """
+    Parse job information from a URL (LinkedIn, Indeed, Glassdoor, etc.).
+    Returns structured job data that can be used for tailoring.
+    """
+    try:
+        # Scrape job information from URL
+        job_data = job_scraper.scrape_job_from_url(request.url)
+
+        if not job_data.get("success", False):
+            return JobDataResponse(
+                success=False,
+                job_title="Unknown",
+                company="Unknown",
+                job_description="Failed to scrape URL",
+                error=job_data.get("error", "Scraping failed")
+            )
+
+        # Format as JSON for easy copy-paste
+        formatted_json = {
+            "job_details": {
+                "job_title": job_data["job_title"],
+                "company": job_data["company"],
+                "job_description": job_data["job_description"]
+            },
+            "personal_info": request.personal_info.dict() if request.personal_info else {
+                "name": "Your Name",
+                "email": "your.email@example.com",
+                "phone": "(555) 123-4567",
+                "location": "Your City, State",
+                "linkedin": "linkedin.com/in/yourprofile"
+            }
+        }
+
+        return JobDataResponse(
+            success=True,
+            job_title=job_data["job_title"],
+            company=job_data["company"],
+            job_description=job_data["job_description"],
+            formatted_json=formatted_json
+        )
+
+    except Exception as e:
+        logger.error(f"Error parsing job URL: {e}")
+        return JobDataResponse(
+            success=False,
+            job_title="Unknown",
+            company="Unknown",
+            job_description="Error parsing URL",
+            error=str(e)
+        )
+
+@router.post("/parse-text", response_model=JobDataResponse, summary="Parse job from text description")
+async def parse_job_from_text(request: JobTextRequest):
+    """
+    Parse job information from raw text description.
+    Automatically extracts company and job title if not provided.
+    """
+    try:
+        # Parse job description text
+        job_data = job_scraper.parse_job_description_text(
+            request.job_text,
+            request.company or "",
+            request.job_title or ""
+        )
+
+        # Format as JSON for easy copy-paste
+        formatted_json = {
+            "job_details": {
+                "job_title": job_data["job_title"],
+                "company": job_data["company"],
+                "job_description": job_data["job_description"]
+            },
+            "personal_info": request.personal_info.dict() if request.personal_info else {
+                "name": "Your Name",
+                "email": "your.email@example.com",
+                "phone": "(555) 123-4567",
+                "location": "Your City, State",
+                "linkedin": "linkedin.com/in/yourprofile"
+            }
+        }
+
+        return JobDataResponse(
+            success=True,
+            job_title=job_data["job_title"],
+            company=job_data["company"],
+            job_description=job_data["job_description"],
+            formatted_json=formatted_json
+        )
+
+    except Exception as e:
+        logger.error(f"Error parsing job text: {e}")
+        return JobDataResponse(
+            success=False,
+            job_title="Unknown",
+            company="Unknown",
+            job_description=request.job_text,
+            error=str(e)
+        )
+
+@router.post("/quick-tailor-url", response_model=TailorResumeResponse, summary="One-click tailor from URL")
+async def quick_tailor_from_url(request: JobUrlRequest):
+    """
+    One-click resume tailoring from a job URL.
+    Scrapes the job and tailors your resume automatically.
+    """
+    try:
+        # Check if master resume exists
+        master_resume_path = "uploads/resumes/master_resume.pdf"
+        if not os.path.exists(master_resume_path):
+            raise HTTPException(
+                status_code=400,
+                detail="Master resume not found. Please upload your resume first."
+            )
+
+        # Scrape job information
+        job_data = job_scraper.scrape_job_from_url(request.url)
+
+        if not job_data.get("success", False):
+            return TailorResumeResponse(
+                success=False,
+                error=f"Failed to scrape job URL: {job_data.get('error', 'Unknown error')}"
+            )
+
+        # Get personal info or use defaults
+        personal_info = request.personal_info.dict() if request.personal_info else {
+            "name": "Applicant",
+            "email": "applicant@email.com",
+            "phone": "(555) 123-4567",
+            "location": "City, State"
+        }
+
+        # Tailor the resume
+        result = await resume_agent.tailor_resume(
+            master_resume_path=master_resume_path,
+            job_description=job_data["job_description"],
+            job_title=job_data["job_title"],
+            company=job_data["company"],
+            personal_info=personal_info
+        )
+
+        if result["success"]:
+            return TailorResumeResponse(
+                success=True,
+                pdf_path=result["pdf_path"],
+                overall_relevance=result["overall_relevance"],
+                stats=result["stats"]
+            )
+        else:
+            return TailorResumeResponse(
+                success=False,
+                error=result["error"]
+            )
+
+    except Exception as e:
+        logger.error(f"Error in quick tailor from URL: {e}")
+        return TailorResumeResponse(
+            success=False,
+            error=str(e)
+        )
+
+@router.post("/quick-tailor-text", response_model=TailorResumeResponse, summary="One-click tailor from text")
+async def quick_tailor_from_text(request: JobTextRequest):
+    """
+    One-click resume tailoring from job description text.
+    Parses the text and tailors your resume automatically.
+    """
+    try:
+        # Check if master resume exists
+        master_resume_path = "uploads/resumes/master_resume.pdf"
+        if not os.path.exists(master_resume_path):
+            raise HTTPException(
+                status_code=400,
+                detail="Master resume not found. Please upload your resume first."
+            )
+
+        # Parse job description
+        job_data = job_scraper.parse_job_description_text(
+            request.job_text,
+            request.company or "",
+            request.job_title or ""
+        )
+
+        # Get personal info or use defaults
+        personal_info = request.personal_info.dict() if request.personal_info else {
+            "name": "Applicant",
+            "email": "applicant@email.com",
+            "phone": "(555) 123-4567",
+            "location": "City, State"
+        }
+
+        # Tailor the resume
+        result = await resume_agent.tailor_resume(
+            master_resume_path=master_resume_path,
+            job_description=job_data["job_description"],
+            job_title=job_data["job_title"],
+            company=job_data["company"],
+            personal_info=personal_info
+        )
+
+        if result["success"]:
+            return TailorResumeResponse(
+                success=True,
+                pdf_path=result["pdf_path"],
+                overall_relevance=result["stats"]
+            )
+        else:
+            return TailorResumeResponse(
+                success=False,
+                error=result["error"]
+            )
+
+    except Exception as e:
+        logger.error(f"Error in quick tailor from text: {e}")
+        return TailorResumeResponse(
+            success=False,
+            error=str(e)
+        )

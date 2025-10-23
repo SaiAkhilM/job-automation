@@ -27,7 +27,7 @@ class LLMService:
 
         # Initialize OpenAI client with proper configuration
         self.client = OpenAI(api_key=self.api_key)
-        self.model = "gpt-4-turbo-preview"
+        self.model = "gpt-5-mini"  # Optimized for reasoning and structured tasks
 
         logger.info("LLM service initialized successfully")
 
