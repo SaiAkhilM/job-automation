@@ -353,3 +353,380 @@ Focus on maintaining authenticity while maximizing relevance to the job requirem
                 "success": False,
                 "error": str(e)
             }
+
+    def extract_job_info_from_screenshot(self, image_data: bytes) -> Dict[str, Any]:
+        """Extract job information from screenshot using OpenAI Vision API."""
+        try:
+            import base64
+
+            # Convert image bytes to base64
+            image_base64 = base64.b64encode(image_data).decode('utf-8')
+
+            # Create vision request
+            response = self.client.chat.completions.create(
+                model="gpt-4o",
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": """Please analyze this job posting screenshot and extract the following information in JSON format:
+
+{
+  "company": "Company name",
+  "job_title": "Job title/position",
+  "job_description": "Full job description text",
+  "location": "Job location",
+  "salary": "Salary range if mentioned",
+  "employment_type": "Full-time/Part-time/Contract etc.",
+  "requirements": [
+    "List of key requirements and qualifications"
+  ],
+  "skills": [
+    "List of required technical skills"
+  ],
+  "experience_level": "Entry/Mid/Senior level",
+  "benefits": [
+    "List of benefits if mentioned"
+  ]
+}
+
+Please be thorough and extract all visible text. If any field is not visible or mentioned, use null or an empty array as appropriate. Focus on getting the company name, job title, and job description as accurately as possible."""
+                            },
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:image/jpeg;base64,{image_base64}"
+                                }
+                            }
+                        ]
+                    }
+                ],
+                max_tokens=4096
+            )
+
+            # Parse the JSON response
+            response_text = response.choices[0].message.content
+
+            # Try to extract JSON from the response
+            import re
+            json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
+            if json_match:
+                job_data = json.loads(json_match.group())
+
+                # Validate required fields
+                if not job_data.get('company') or not job_data.get('job_title'):
+                    return {
+                        "success": False,
+                        "error": "Could not extract company name or job title from screenshot"
+                    }
+
+                # Format the response to match expected structure
+                return {
+                    "success": True,
+                    "company": job_data.get('company', ''),
+                    "job_title": job_data.get('job_title', ''),
+                    "job_description": job_data.get('job_description', ''),
+                    "location": job_data.get('location', ''),
+                    "salary": job_data.get('salary', ''),
+                    "employment_type": job_data.get('employment_type', ''),
+                    "requirements": job_data.get('requirements', []),
+                    "skills": job_data.get('skills', []),
+                    "experience_level": job_data.get('experience_level', ''),
+                    "benefits": job_data.get('benefits', []),
+                    "formatted_json": job_data,
+                    "raw_response": response_text
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": "Could not parse JSON from vision API response",
+                    "raw_response": response_text
+                }
+
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse JSON from vision response: {e}")
+            return {
+                "success": False,
+                "error": "Invalid JSON in vision API response"
+            }
+        except Exception as e:
+            logger.error(f"Failed to extract job info from screenshot: {e}")
+            return {
+                "success": False,
+                "error": str(e)
+            }
+
+    def tailor_resume_with_best_practices(
+        self,
+        resume_sections: Dict[str, Any],
+        job_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Tailor resume using AI-powered best practices.
+
+        Combines OpenAI analysis with proven resume optimization techniques.
+        """
+        try:
+            from utils.resume_best_practices import ResumeBestPractices
+
+            # Initialize best practices engine
+            best_practices = ResumeBestPractices()
+
+            # Extract job requirements using AI
+            job_requirements = self._extract_job_requirements_with_ai(job_data)
+
+            # Apply best practices tailoring
+            tailored_sections = best_practices.tailor_resume_content(
+                resume_sections,
+                job_requirements,
+                job_data.get("job_description", "")
+            )
+
+            # Generate AI-enhanced optimizations
+            ai_optimizations = self._generate_ai_optimizations(
+                tailored_sections,
+                job_requirements,
+                job_data
+            )
+
+            # Apply AI optimizations to tailored content
+            final_sections = self._apply_ai_optimizations(
+                tailored_sections,
+                ai_optimizations
+            )
+
+            # Generate optimization report
+            optimization_report = best_practices.generate_optimization_report(
+                resume_sections,
+                final_sections,
+                job_requirements
+            )
+
+            return {
+                "success": True,
+                "tailored_sections": final_sections,
+                "job_requirements": job_requirements,
+                "ai_optimizations": ai_optimizations,
+                "optimization_report": optimization_report,
+                "keyword_matches": optimization_report["keyword_matches"],
+                "sections_modified": optimization_report["sections_modified"]
+            }
+
+        except Exception as e:
+            logger.error(f"Error in AI resume tailoring: {e}")
+            return {
+                "success": False,
+                "error": str(e)
+            }
+
+    def _extract_job_requirements_with_ai(self, job_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Extract structured job requirements using AI."""
+        try:
+            job_description = job_data.get("job_description", "")
+            company = job_data.get("company", "")
+            job_title = job_data.get("job_title", "")
+
+            prompt = f"""
+Analyze this job posting and extract structured requirements:
+
+Company: {company}
+Position: {job_title}
+
+Job Description:
+{job_description}
+
+Extract the following in JSON format:
+{{
+    "required_skills": ["skill1", "skill2", ...],
+    "preferred_skills": ["skill1", "skill2", ...],
+    "experience_level": "entry/mid/senior",
+    "key_responsibilities": ["responsibility1", "responsibility2", ...],
+    "required_qualifications": ["qualification1", "qualification2", ...],
+    "technical_requirements": ["requirement1", "requirement2", ...],
+    "soft_skills": ["skill1", "skill2", ...],
+    "keywords_to_emphasize": ["keyword1", "keyword2", ...]
+}}
+
+Focus on extracting specific skills, technologies, and qualifications mentioned.
+"""
+
+            response = self.client.chat.completions.create(
+                model="gpt-4o",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are an expert at analyzing job postings and extracting structured requirements for resume optimization."
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                max_tokens=2000
+            )
+
+            response_text = response.choices[0].message.content
+
+            # Extract JSON from response
+            import re
+            json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
+            if json_match:
+                requirements = json.loads(json_match.group())
+                requirements["job_title"] = job_title
+                requirements["company"] = company
+                return requirements
+            else:
+                # Fallback basic requirements
+                return {
+                    "required_skills": [],
+                    "preferred_skills": [],
+                    "experience_level": "mid",
+                    "key_responsibilities": [],
+                    "required_qualifications": [],
+                    "technical_requirements": [],
+                    "soft_skills": [],
+                    "keywords_to_emphasize": [],
+                    "job_title": job_title,
+                    "company": company
+                }
+
+        except Exception as e:
+            logger.error(f"Error extracting job requirements: {e}")
+            return {
+                "required_skills": [],
+                "preferred_skills": [],
+                "job_title": job_data.get("job_title", ""),
+                "company": job_data.get("company", "")
+            }
+
+    def _generate_ai_optimizations(
+        self,
+        tailored_sections: Dict[str, Any],
+        job_requirements: Dict[str, Any],
+        job_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Generate AI-powered optimizations for resume content."""
+        try:
+            prompt = f"""
+As a resume optimization expert, provide specific improvements for this resume to better match the job requirements.
+
+Job: {job_requirements.get('job_title', '')} at {job_requirements.get('company', '')}
+
+Required Skills: {', '.join(job_requirements.get('required_skills', []))}
+Key Responsibilities: {', '.join(job_requirements.get('key_responsibilities', []))}
+
+Current Resume Sections:
+{json.dumps(tailored_sections, indent=2)}
+
+Provide specific optimizations in JSON format:
+{{
+    "bullet_improvements": [
+        {{"original": "original bullet", "improved": "improved version", "reasoning": "why this is better"}},
+        ...
+    ],
+    "skill_enhancements": [
+        {{"skill": "skill name", "enhancement": "how to present it better"}},
+        ...
+    ],
+    "keyword_additions": [
+        {{"section": "experience/projects/skills", "keyword": "keyword to add", "context": "where/how to add it"}},
+        ...
+    ],
+    "action_verb_upgrades": [
+        {{"weak_verb": "original verb", "strong_verb": "replacement verb", "context": "where used"}},
+        ...
+    ]
+}}
+
+Focus on:
+1. ATS keyword optimization
+2. Quantified achievements
+3. Strong action verbs
+4. Skills alignment with job requirements
+5. Authentic enhancements (don't add false information)
+"""
+
+            response = self.client.chat.completions.create(
+                model="gpt-4o",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are an expert resume writer who helps optimize resumes for specific job postings while maintaining authenticity and ATS compatibility."
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                max_tokens=3000
+            )
+
+            response_text = response.choices[0].message.content
+
+            # Extract JSON from response
+            import re
+            json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+            else:
+                return {
+                    "bullet_improvements": [],
+                    "skill_enhancements": [],
+                    "keyword_additions": [],
+                    "action_verb_upgrades": []
+                }
+
+        except Exception as e:
+            logger.error(f"Error generating AI optimizations: {e}")
+            return {
+                "bullet_improvements": [],
+                "skill_enhancements": [],
+                "keyword_additions": [],
+                "action_verb_upgrades": []
+            }
+
+    def _apply_ai_optimizations(
+        self,
+        tailored_sections: Dict[str, Any],
+        ai_optimizations: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Apply AI-generated optimizations to resume sections."""
+        optimized_sections = tailored_sections.copy()
+
+        try:
+            # Apply bullet improvements
+            bullet_improvements = ai_optimizations.get("bullet_improvements", [])
+            for section_name, section_content in optimized_sections.items():
+                if section_name == "experience" and isinstance(section_content, list):
+                    for exp in section_content:
+                        if "bullets" in exp:
+                            for i, bullet in enumerate(exp["bullets"]):
+                                for improvement in bullet_improvements:
+                                    if improvement["original"].lower() in bullet.lower():
+                                        exp["bullets"][i] = improvement["improved"]
+                                        break
+
+                elif section_name == "projects" and isinstance(section_content, list):
+                    for project in section_content:
+                        if "description" in project:
+                            for improvement in bullet_improvements:
+                                if improvement["original"].lower() in project["description"].lower():
+                                    project["description"] = improvement["improved"]
+                                    break
+
+            # Apply skill enhancements
+            skill_enhancements = ai_optimizations.get("skill_enhancements", [])
+            if "skills" in optimized_sections:
+                for i, skill in enumerate(optimized_sections["skills"]):
+                    for enhancement in skill_enhancements:
+                        if enhancement["skill"].lower() in skill.lower():
+                            optimized_sections["skills"][i] = enhancement["enhancement"]
+                            break
+
+            return optimized_sections
+
+        except Exception as e:
+            logger.error(f"Error applying AI optimizations: {e}")
+            return tailored_sections

@@ -12,7 +12,8 @@ import re
 import logging
 import tempfile
 import subprocess
-from typing import Dict, Any, List
+import requests
+from typing import Dict, Any, List, Optional
 from pathlib import Path
 from datetime import datetime
 
@@ -29,6 +30,10 @@ class LaTeXCompiler:
         self.template_path = Path(__file__).parent.parent / "templates" / "master_resume_template.tex"
         self.output_dir = os.path.abspath("output/resumes")
         os.makedirs(self.output_dir, exist_ok=True)
+
+        # Online LaTeX compilation API endpoint
+        self.online_api_url = "https://latexonline.cc/compile"
+        self.use_online_api = os.getenv("USE_ONLINE_LATEX", "true").lower() == "true"
 
     def compile_resume(
         self,
@@ -56,7 +61,18 @@ class LaTeXCompiler:
             # Replace placeholders with optimized content
             latex_content = self._populate_template(template_content, optimized_content)
 
-            # Generate PDF
+            # Try online compilation first (if enabled)
+            if self.use_online_api:
+                logger.info("Attempting online LaTeX compilation")
+                pdf_path = self._compile_online(latex_content, company, position)
+
+                if pdf_path:
+                    logger.info(f"Online LaTeX compilation successful: {pdf_path}")
+                    return pdf_path
+                else:
+                    logger.warning("Online compilation failed, trying local compilation")
+
+            # Fallback to local compilation
             pdf_path = self._compile_latex_to_pdf(latex_content, company, position)
 
             logger.info(f"LaTeX resume compiled successfully: {pdf_path}")
@@ -64,7 +80,7 @@ class LaTeXCompiler:
 
         except Exception as e:
             logger.error(f"Failed to compile LaTeX resume: {e}")
-            # Fallback to ReportLab if LaTeX fails
+            # Final fallback to ReportLab if all LaTeX methods fail
             return self._fallback_to_reportlab(company, position)
 
     def _load_template(self) -> str:
@@ -195,6 +211,66 @@ class LaTeXCompiler:
             latex_parts.append("")  # Empty line between education entries
 
         return "\n".join(latex_parts)
+
+    def _compile_online(self, latex_content: str, company: str, position: str) -> Optional[str]:
+        """
+        Compile LaTeX to PDF using online LaTeX.Online API.
+
+        Args:
+            latex_content: The complete LaTeX document
+            company: Company name for filename
+            position: Position for filename
+
+        Returns:
+            URL path to the generated PDF, or None if compilation fails
+        """
+        try:
+            logger.info(f"Compiling LaTeX online for {company} - {position}")
+
+            # Generate filename
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            safe_company = re.sub(r'[^\w\s-]', '', company).strip().replace(' ', '_')
+            safe_position = re.sub(r'[^\w\s-]', '', position).strip().replace(' ', '_')
+            filename = f"{safe_company}_{safe_position}_{timestamp}"
+
+            # Prepare files for upload
+            files = {
+                'file': (f'{filename}.tex', latex_content.encode('utf-8'), 'text/plain')
+            }
+
+            # Send compilation request
+            response = requests.post(
+                self.online_api_url,
+                files=files,
+                timeout=30
+            )
+
+            if response.status_code == 200:
+                # Save PDF to output directory
+                pdf_path = os.path.join(self.output_dir, f"{filename}.pdf")
+
+                with open(pdf_path, 'wb') as f:
+                    f.write(response.content)
+
+                logger.info(f"Online LaTeX compilation successful: {pdf_path}")
+
+                # Return URL path for download
+                relative_to_output = os.path.relpath(pdf_path, self.output_dir)
+                url_path = f"/files/resumes/{relative_to_output}"
+                return url_path
+            else:
+                logger.error(f"Online LaTeX compilation failed with status {response.status_code}")
+                return None
+
+        except requests.exceptions.Timeout:
+            logger.error("Online LaTeX compilation timed out")
+            return None
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Online LaTeX compilation request failed: {e}")
+            return None
+        except Exception as e:
+            logger.error(f"Online LaTeX compilation error: {e}")
+            return None
 
     def _compile_latex_to_pdf(self, latex_content: str, company: str, position: str) -> str:
         """Compile LaTeX content to PDF."""

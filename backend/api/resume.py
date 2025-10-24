@@ -22,6 +22,7 @@ if backend_path not in sys.path:
 from agents.resume_tailoring import ResumeTailoringAgent
 from utils.job_scraper import JobScraper
 from utils.resume_structure_parser import ResumeStructureParser
+from utils.enhanced_llm_service import EnhancedLLMService
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,21 @@ router = APIRouter(prefix="/resume", tags=["resume"])
 resume_agent = ResumeTailoringAgent()
 job_scraper = JobScraper()
 resume_parser = ResumeStructureParser()
+
+# Initialize enhanced LLM service for Vision API
+try:
+    enhanced_llm = EnhancedLLMService()
+except Exception as e:
+    logger.warning(f"Could not initialize Enhanced LLM Service: {e}")
+    enhanced_llm = None
+
+# Initialize AI-LaTeX integration service
+try:
+    from utils.ai_latex_integration import AILaTeXIntegration
+    ai_latex_integration = AILaTeXIntegration()
+except Exception as e:
+    logger.warning(f"Could not initialize AI-LaTeX Integration Service: {e}")
+    ai_latex_integration = None
 
 # Pydantic models for request/response
 class JobDetails(BaseModel):
@@ -73,6 +89,34 @@ class JobDataResponse(BaseModel):
     company: str
     job_description: str
     formatted_json: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+
+class AITailoringPreviewRequest(BaseModel):
+    job_data: Dict[str, Any]
+    master_resume_sections: Optional[Dict[str, Any]] = None
+
+class AITailoringPreviewResponse(BaseModel):
+    success: bool
+    original_sections: Optional[Dict[str, Any]] = None
+    tailored_sections: Optional[Dict[str, Any]] = None
+    ai_optimizations: Optional[Dict[str, Any]] = None
+    optimization_report: Optional[Dict[str, Any]] = None
+    changes_summary: Optional[List[Dict[str, Any]]] = None
+    error: Optional[str] = None
+
+class LaTeXGenerationRequest(BaseModel):
+    job_data: Dict[str, Any]
+    ai_tailoring_result: Dict[str, Any]
+    user_edits: Optional[Dict[str, Any]] = None
+
+class LaTeXGenerationResponse(BaseModel):
+    success: bool
+    latex_source_url: Optional[str] = None
+    pdf_url: Optional[str] = None
+    latex_source: Optional[str] = None
+    optimization_report: Optional[Dict[str, Any]] = None
+    company: Optional[str] = None
+    position: Optional[str] = None
     error: Optional[str] = None
 
 @router.post("/upload", summary="Upload master resume")
@@ -465,6 +509,208 @@ async def parse_job_from_text(request: JobTextRequest):
             error=str(e)
         )
 
+@router.post("/ai-tailor-preview", response_model=AITailoringPreviewResponse, summary="Generate AI tailoring preview")
+async def generate_ai_tailoring_preview(request: AITailoringPreviewRequest):
+    """
+    Generate an AI-powered resume tailoring preview with change tracking.
+    Returns original and optimized content for visual editor.
+    """
+    try:
+        # Check if enhanced LLM service is available
+        if not enhanced_llm:
+            raise HTTPException(
+                status_code=503,
+                detail="AI tailoring service not available. Please check OpenAI API configuration."
+            )
+
+        # Check if master resume exists
+        master_resume_path = "uploads/resumes/master_resume.pdf"
+        if not os.path.exists(master_resume_path):
+            raise HTTPException(
+                status_code=400,
+                detail="Master resume not found. Please upload your resume first."
+            )
+
+        # Parse master resume if sections not provided
+        if not request.master_resume_sections:
+            try:
+                resume_structure = resume_parser.parse_resume_structure(master_resume_path)
+                master_resume_sections = resume_structure.get("sections", {})
+            except Exception as e:
+                logger.error(f"Error parsing master resume: {e}")
+                return AITailoringPreviewResponse(
+                    success=False,
+                    error=f"Failed to parse master resume: {str(e)}"
+                )
+        else:
+            master_resume_sections = request.master_resume_sections
+
+        # Apply AI tailoring with best practices
+        tailoring_result = enhanced_llm.tailor_resume_with_best_practices(
+            resume_sections=master_resume_sections,
+            job_data=request.job_data
+        )
+
+        if not tailoring_result.get("success"):
+            return AITailoringPreviewResponse(
+                success=False,
+                error=tailoring_result.get("error", "AI tailoring failed")
+            )
+
+        # Generate changes summary for visual highlighting
+        changes_summary = generate_changes_summary(
+            master_resume_sections,
+            tailoring_result["tailored_sections"],
+            tailoring_result.get("ai_optimizations", {})
+        )
+
+        logger.info(f"Generated AI tailoring preview with {len(changes_summary)} changes")
+
+        return AITailoringPreviewResponse(
+            success=True,
+            original_sections=master_resume_sections,
+            tailored_sections=tailoring_result["tailored_sections"],
+            ai_optimizations=tailoring_result.get("ai_optimizations", {}),
+            optimization_report=tailoring_result.get("optimization_report", {}),
+            changes_summary=changes_summary
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating AI tailoring preview: {e}")
+        return AITailoringPreviewResponse(
+            success=False,
+            error=f"Failed to generate preview: {str(e)}"
+        )
+
+def generate_changes_summary(
+    original_sections: Dict[str, Any],
+    tailored_sections: Dict[str, Any],
+    ai_optimizations: Dict[str, Any]
+) -> List[Dict[str, Any]]:
+    """Generate a summary of changes for visual highlighting."""
+    changes = []
+
+    # Track bullet improvements
+    for improvement in ai_optimizations.get("bullet_improvements", []):
+        changes.append({
+            "type": "bullet_improvement",
+            "section": "experience",
+            "original": improvement.get("original", ""),
+            "improved": improvement.get("improved", ""),
+            "reasoning": improvement.get("reasoning", "")
+        })
+
+    # Track skill enhancements
+    for enhancement in ai_optimizations.get("skill_enhancements", []):
+        changes.append({
+            "type": "skill_enhancement",
+            "section": "skills",
+            "skill": enhancement.get("skill", ""),
+            "enhancement": enhancement.get("enhancement", "")
+        })
+
+    # Track keyword additions
+    for keyword_add in ai_optimizations.get("keyword_additions", []):
+        changes.append({
+            "type": "keyword_addition",
+            "section": keyword_add.get("section", ""),
+            "keyword": keyword_add.get("keyword", ""),
+            "context": keyword_add.get("context", "")
+        })
+
+    # Track action verb upgrades
+    for verb_upgrade in ai_optimizations.get("action_verb_upgrades", []):
+        changes.append({
+            "type": "action_verb_upgrade",
+            "weak_verb": verb_upgrade.get("weak_verb", ""),
+            "strong_verb": verb_upgrade.get("strong_verb", ""),
+            "context": verb_upgrade.get("context", "")
+        })
+
+    return changes
+
+@router.post("/parse-screenshot", response_model=JobDataResponse, summary="Extract job info from screenshot")
+async def parse_job_from_screenshot(image: UploadFile = File(...)):
+    """
+    Extract job information from a screenshot using OpenAI Vision API.
+    Supports any job posting screenshot from any website.
+    """
+    try:
+        # Validate file type
+        if not image.content_type or not image.content_type.startswith('image/'):
+            raise HTTPException(status_code=400, detail="File must be an image")
+
+        # Check if enhanced LLM service is available
+        if not enhanced_llm:
+            raise HTTPException(
+                status_code=503,
+                detail="Vision API service not available. Please check OpenAI API configuration."
+            )
+
+        # Read image data
+        image_data = await image.read()
+
+        # Extract job information using Vision API
+        vision_result = enhanced_llm.extract_job_info_from_screenshot(image_data)
+
+        if not vision_result.get("success"):
+            return JobDataResponse(
+                success=False,
+                job_title="Unknown",
+                company="Unknown",
+                job_description="Failed to extract from screenshot",
+                error=vision_result.get("error", "Vision API extraction failed")
+            )
+
+        # Format as JSON for easy copy-paste
+        formatted_json = {
+            "job_details": {
+                "job_title": vision_result["job_title"],
+                "company": vision_result["company"],
+                "job_description": vision_result["job_description"]
+            },
+            "extracted_data": {
+                "location": vision_result.get("location"),
+                "salary": vision_result.get("salary"),
+                "employment_type": vision_result.get("employment_type"),
+                "requirements": vision_result.get("requirements", []),
+                "skills": vision_result.get("skills", []),
+                "experience_level": vision_result.get("experience_level"),
+                "benefits": vision_result.get("benefits", [])
+            },
+            "personal_info": {
+                "name": "Your Name",
+                "email": "your.email@example.com",
+                "phone": "(555) 123-4567",
+                "location": "Your City, State",
+                "linkedin": "linkedin.com/in/yourprofile"
+            }
+        }
+
+        logger.info(f"Successfully extracted job info from screenshot: {vision_result['company']} - {vision_result['job_title']}")
+
+        return JobDataResponse(
+            success=True,
+            job_title=vision_result["job_title"],
+            company=vision_result["company"],
+            job_description=vision_result["job_description"],
+            formatted_json=formatted_json
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error processing screenshot: {e}")
+        return JobDataResponse(
+            success=False,
+            job_title="Unknown",
+            company="Unknown",
+            job_description="Error processing screenshot",
+            error=f"Processing error: {str(e)}"
+        )
+
 @router.post("/quick-tailor-url", response_model=TailorResumeResponse, summary="One-click tailor from URL")
 async def quick_tailor_from_url(request: JobUrlRequest):
     """
@@ -584,4 +830,59 @@ async def quick_tailor_from_text(request: JobTextRequest):
         return TailorResumeResponse(
             success=False,
             error=str(e)
+        )
+
+@router.post("/generate-latex-resume", response_model=LaTeXGenerationResponse, summary="Generate LaTeX resume with AI optimizations")
+async def generate_latex_resume(request: LaTeXGenerationRequest):
+    """
+    Generate a complete LaTeX resume with AI optimizations.
+
+    This endpoint:
+    1. Takes AI tailoring results
+    2. Applies them to the master LaTeX template
+    3. Compiles to PDF using online/local LaTeX compiler
+    4. Returns both .tex source and PDF for download
+
+    Perfect for the visual editor workflow where user can review and edit before final generation.
+    """
+    try:
+        # Check if AI-LaTeX integration service is available
+        if not ai_latex_integration:
+            raise HTTPException(
+                status_code=503,
+                detail="LaTeX generation service not available"
+            )
+
+        # Generate tailored resume with LaTeX
+        result = ai_latex_integration.generate_tailored_resume(
+            ai_tailoring_result=request.ai_tailoring_result,
+            job_data=request.job_data,
+            user_edits=request.user_edits
+        )
+
+        if result.get("success"):
+            logger.info(f"Successfully generated LaTeX resume: {result.get('pdf_url')}")
+
+            return LaTeXGenerationResponse(
+                success=True,
+                latex_source_url=result.get("latex_source_url"),
+                pdf_url=result.get("pdf_url"),
+                latex_source=result.get("latex_source"),
+                optimization_report=result.get("optimization_report"),
+                company=result.get("company"),
+                position=result.get("position")
+            )
+        else:
+            return LaTeXGenerationResponse(
+                success=False,
+                error=result.get("error", "LaTeX generation failed")
+            )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating LaTeX resume: {e}")
+        return LaTeXGenerationResponse(
+            success=False,
+            error=f"Generation error: {str(e)}"
         )

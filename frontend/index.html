@@ -297,7 +297,10 @@
 
                 <div class="form-group">
                     <label>Choose how to add job information:</label>
-                    <div class="grid-2">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                        <button onclick="showScreenshotInput()" class="btn" id="screenshot-option" style="background: #38a169;">
+                            📸 Upload Screenshot
+                        </button>
                         <button onclick="showUrlInput()" class="btn" id="url-option">
                             📎 Paste Job URL
                         </button>
@@ -305,6 +308,29 @@
                             📝 Paste Job Description
                         </button>
                     </div>
+                    <div class="alert alert-info" style="margin-top: 10px; font-size: 14px;">
+                        <strong>📸 Screenshot (Recommended):</strong> Upload a screenshot of the job posting - AI will extract all details automatically.<br>
+                        <strong>📎 URL:</strong> Paste job posting URL for automatic parsing.<br>
+                        <strong>📝 Text:</strong> Copy and paste job description manually.
+                    </div>
+                </div>
+
+                <!-- Screenshot Input -->
+                <div id="screenshot-input" class="hidden">
+                    <div class="form-group">
+                        <label for="job-screenshot">Upload job posting screenshot:</label>
+                        <input type="file" id="job-screenshot" class="form-control" accept="image/*">
+                        <div style="margin-top: 10px; padding: 15px; background: #f0fff4; border-radius: 8px; border: 1px solid #68d391; font-size: 14px;">
+                            <strong>💡 Tips for best results:</strong><br>
+                            • Include the entire job posting in the screenshot<br>
+                            • Ensure text is clear and readable<br>
+                            • Include company name, job title, and description<br>
+                            • Screenshots work with any job site (LinkedIn, Indeed, Glassdoor, company websites, etc.)
+                        </div>
+                    </div>
+                    <button onclick="parseJobScreenshot()" class="btn" id="parse-screenshot-btn">
+                        🔍 Extract Job Info from Screenshot
+                    </button>
                 </div>
 
                 <!-- URL Input -->
@@ -349,14 +375,69 @@
             <!-- Step 3: Parsed Job Preview -->
             <div class="step hidden" id="job-preview-step">
                 <div class="step-number">3</div>
-                <h3>📋 Parsed Job Information</h3>
-                <p>Review the extracted job information:</p>
+                <h3>📋 Review & Edit Job Information</h3>
+                <p>Review and modify the extracted job information as needed:</p>
 
-                <div id="job-summary" class="alert alert-info"></div>
+                <div class="form-group">
+                    <label>Basic Job Information:</label>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="edit-company">Company Name:</label>
+                            <input type="text" id="edit-company" class="form-control" placeholder="Company Name">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-job-title">Job Title:</label>
+                            <input type="text" id="edit-job-title" class="form-control" placeholder="Job Title">
+                        </div>
+                    </div>
+                </div>
 
-                <details>
+                <div class="form-group">
+                    <label for="edit-job-description">Job Description:</label>
+                    <textarea id="edit-job-description" class="form-control" rows="8"
+                              placeholder="Full job description..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Additional Information (Optional):</label>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="edit-location">Location:</label>
+                            <input type="text" id="edit-location" class="form-control" placeholder="Job Location">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-salary">Salary Range:</label>
+                            <input type="text" id="edit-salary" class="form-control" placeholder="Salary Range">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-requirements">Key Requirements (one per line):</label>
+                    <textarea id="edit-requirements" class="form-control" rows="4"
+                              placeholder="Bachelor's degree in Computer Science&#10;3+ years of experience&#10;Python programming skills"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-skills">Required Skills (comma-separated):</label>
+                    <textarea id="edit-skills" class="form-control" rows="3"
+                              placeholder="Python, JavaScript, React, SQL, AWS"></textarea>
+                </div>
+
+                <div style="margin-top: 20px; padding: 15px; background: #ebf8ff; border-radius: 8px; border: 1px solid #63b3ed;">
+                    <div style="display: flex; gap: 15px;">
+                        <button onclick="resetJobData()" class="btn" style="background: #718096;">
+                            🔄 Reset to Original
+                        </button>
+                        <button onclick="updateJobData()" class="btn btn-success">
+                            ✅ Update Job Information
+                        </button>
+                    </div>
+                </div>
+
+                <details style="margin-top: 20px;">
                     <summary style="cursor: pointer; font-weight: bold; margin-bottom: 10px;">
-                        🔍 View Full Parsed Data (JSON)
+                        🔍 View Raw Extracted Data (JSON)
                     </summary>
                     <div id="job-json-preview" class="json-preview"></div>
                 </details>
@@ -409,6 +490,7 @@
 
     <script>
         let currentJobData = null;
+        let originalJobData = null;
 
         function showLoading() {
             document.getElementById('loading').style.display = 'block';
@@ -423,16 +505,29 @@
             container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
         }
 
+        function showScreenshotInput() {
+            document.getElementById('screenshot-input').classList.remove('hidden');
+            document.getElementById('url-input').classList.add('hidden');
+            document.getElementById('text-input').classList.add('hidden');
+            document.getElementById('screenshot-option').style.background = '#22543d';
+            document.getElementById('url-option').style.background = '#4299e1';
+            document.getElementById('text-option').style.background = '#4299e1';
+        }
+
         function showUrlInput() {
+            document.getElementById('screenshot-input').classList.add('hidden');
             document.getElementById('url-input').classList.remove('hidden');
             document.getElementById('text-input').classList.add('hidden');
+            document.getElementById('screenshot-option').style.background = '#38a169';
             document.getElementById('url-option').style.background = '#3182ce';
             document.getElementById('text-option').style.background = '#4299e1';
         }
 
         function showTextInput() {
+            document.getElementById('screenshot-input').classList.add('hidden');
             document.getElementById('text-input').classList.remove('hidden');
             document.getElementById('url-input').classList.add('hidden');
+            document.getElementById('screenshot-option').style.background = '#38a169';
             document.getElementById('text-option').style.background = '#3182ce';
             document.getElementById('url-option').style.background = '#4299e1';
         }
@@ -553,6 +648,47 @@
             hideLoading();
         }
 
+        async function parseJobScreenshot() {
+            const fileInput = document.getElementById('job-screenshot');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showAlert('error', 'Please select an image file first.', 'job-parse-status');
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                showAlert('error', 'Please select a valid image file.', 'job-parse-status');
+                return;
+            }
+
+            showLoading();
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                const response = await fetch('/resume/parse-screenshot', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentJobData = result;
+                    showJobPreview(result);
+                    showAlert('success', '✅ Job information extracted from screenshot successfully!', 'job-parse-status');
+                } else {
+                    showAlert('error', `❌ Failed to extract job info: ${result.error}`, 'job-parse-status');
+                }
+            } catch (error) {
+                showAlert('error', `❌ Error processing screenshot: ${error.message}`, 'job-parse-status');
+            }
+
+            hideLoading();
+        }
+
         async function parseJobText() {
             const jobText = document.getElementById('job-text').value.trim();
             const company = document.getElementById('company-name').value.trim();
@@ -597,15 +733,13 @@
         function showJobPreview(jobData) {
             const previewStep = document.getElementById('job-preview-step');
             const generateStep = document.getElementById('generate-step');
-            const summaryDiv = document.getElementById('job-summary');
             const jsonDiv = document.getElementById('job-json-preview');
 
-            // Show summary
-            summaryDiv.innerHTML = `
-                <strong>Company:</strong> ${jobData.company}<br>
-                <strong>Position:</strong> ${jobData.job_title}<br>
-                <strong>Description Length:</strong> ${jobData.job_description.length} characters
-            `;
+            // Store original data for reset functionality
+            originalJobData = JSON.parse(JSON.stringify(jobData));
+
+            // Populate editable fields
+            populateEditableFields(jobData);
 
             // Show JSON
             jsonDiv.textContent = JSON.stringify(jobData.formatted_json, null, 2);
@@ -616,6 +750,104 @@
 
             // Scroll to preview
             previewStep.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function populateEditableFields(jobData) {
+            // Basic information
+            document.getElementById('edit-company').value = jobData.company || '';
+            document.getElementById('edit-job-title').value = jobData.job_title || '';
+            document.getElementById('edit-job-description').value = jobData.job_description || '';
+
+            // Additional information
+            const extractedData = jobData.formatted_json?.extracted_data || {};
+            document.getElementById('edit-location').value = extractedData.location || '';
+            document.getElementById('edit-salary').value = extractedData.salary || '';
+
+            // Requirements (convert array to newline-separated string)
+            const requirements = extractedData.requirements || [];
+            document.getElementById('edit-requirements').value = Array.isArray(requirements)
+                ? requirements.join('\n')
+                : requirements;
+
+            // Skills (convert array to comma-separated string)
+            const skills = extractedData.skills || [];
+            document.getElementById('edit-skills').value = Array.isArray(skills)
+                ? skills.join(', ')
+                : skills;
+        }
+
+        function resetJobData() {
+            if (!originalJobData) {
+                showAlert('error', 'No original data to reset to.', 'job-parse-status');
+                return;
+            }
+
+            // Reset current data to original
+            currentJobData = JSON.parse(JSON.stringify(originalJobData));
+
+            // Repopulate fields
+            populateEditableFields(currentJobData);
+
+            // Update JSON preview
+            const jsonDiv = document.getElementById('job-json-preview');
+            jsonDiv.textContent = JSON.stringify(currentJobData.formatted_json, null, 2);
+
+            showAlert('success', '✅ Job data reset to original extracted values.', 'job-parse-status');
+        }
+
+        function updateJobData() {
+            if (!currentJobData) {
+                showAlert('error', 'No job data to update.', 'job-parse-status');
+                return;
+            }
+
+            // Get values from editable fields
+            const updatedData = {
+                ...currentJobData,
+                company: document.getElementById('edit-company').value.trim(),
+                job_title: document.getElementById('edit-job-title').value.trim(),
+                job_description: document.getElementById('edit-job-description').value.trim()
+            };
+
+            // Update additional data
+            const location = document.getElementById('edit-location').value.trim();
+            const salary = document.getElementById('edit-salary').value.trim();
+            const requirements = document.getElementById('edit-requirements').value.trim();
+            const skills = document.getElementById('edit-skills').value.trim();
+
+            // Update formatted_json with new values
+            if (!updatedData.formatted_json) {
+                updatedData.formatted_json = { job_details: {}, extracted_data: {} };
+            }
+
+            updatedData.formatted_json.job_details = {
+                job_title: updatedData.job_title,
+                company: updatedData.company,
+                job_description: updatedData.job_description
+            };
+
+            updatedData.formatted_json.extracted_data = {
+                ...updatedData.formatted_json.extracted_data,
+                location: location,
+                salary: salary,
+                requirements: requirements ? requirements.split('\n').map(r => r.trim()).filter(r => r) : [],
+                skills: skills ? skills.split(',').map(s => s.trim()).filter(s => s) : []
+            };
+
+            // Validate required fields
+            if (!updatedData.company || !updatedData.job_title) {
+                showAlert('error', 'Company name and job title are required.', 'job-parse-status');
+                return;
+            }
+
+            // Update current data
+            currentJobData = updatedData;
+
+            // Update JSON preview
+            const jsonDiv = document.getElementById('job-json-preview');
+            jsonDiv.textContent = JSON.stringify(currentJobData.formatted_json, null, 2);
+
+            showAlert('success', '✅ Job information updated successfully!', 'job-parse-status');
         }
 
         async function generateTailoredResume() {
@@ -720,29 +952,68 @@
                 return;
             }
 
-            // Store data for the editor
-            const requestData = {
-                job_url: currentJobData.url || `manual_${Date.now()}`,
-                job_title: currentJobData.job_title,
-                company: currentJobData.company,
-                job_description: currentJobData.job_description,
-                personal_info: {
-                    name: name,
-                    email: email,
-                    phone: phone || "(555) 123-4567",
-                    location: location || "City, State",
-                    website: "yourwebsite.com",
-                    website_display: "yourwebsite.com",
-                    linkedin: "linkedin.com/in/yourprofile",
-                    linkedin_display: "linkedin.com/in/yourprofile"
+            showLoading();
+
+            try {
+                // Prepare job data for AI tailoring
+                const jobData = {
+                    company: currentJobData.company,
+                    job_title: currentJobData.job_title,
+                    job_description: currentJobData.job_description
+                };
+
+                // Call AI tailoring preview endpoint
+                const response = await fetch('/resume/ai-tailor-preview', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        job_data: jobData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Store all data for the editor
+                    const editorData = {
+                        job_url: currentJobData.url || `manual_${Date.now()}`,
+                        job_title: currentJobData.job_title,
+                        company: currentJobData.company,
+                        job_description: currentJobData.job_description,
+                        personal_info: {
+                            name: name,
+                            email: email,
+                            phone: phone || "(555) 123-4567",
+                            location: location || "City, State",
+                            website: "yourwebsite.com",
+                            website_display: "yourwebsite.com",
+                            linkedin: "linkedin.com/in/yourprofile",
+                            linkedin_display: "linkedin.com/in/yourprofile"
+                        },
+                        ai_preview: {
+                            original_sections: result.original_sections,
+                            tailored_sections: result.tailored_sections,
+                            ai_optimizations: result.ai_optimizations,
+                            optimization_report: result.optimization_report,
+                            changes_summary: result.changes_summary
+                        }
+                    };
+
+                    // Store in localStorage for the editor
+                    localStorage.setItem('latexResumeData', JSON.stringify(editorData));
+
+                    // Redirect to editor
+                    window.location.href = '/editor.html';
+                } else {
+                    showAlert('error', `Failed to generate preview: ${result.error}`, 'results');
                 }
-            };
+            } catch (error) {
+                showAlert('error', `Error generating preview: ${error.message}`, 'results');
+            }
 
-            // Store in localStorage for the editor
-            localStorage.setItem('latexResumeData', JSON.stringify(requestData));
-
-            // Redirect to editor
-            window.location.href = '/editor.html';
+            hideLoading();
         }
 
         function downloadResume(pdfPath) {
