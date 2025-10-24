@@ -8,6 +8,8 @@ import logging
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse, FileResponse
 from dotenv import load_dotenv
 
 # Add backend to path for imports
@@ -52,9 +54,39 @@ app.add_middleware(
 # Include routers
 app.include_router(resume_router)
 
-@app.get("/")
+# Include enhanced router if available
+try:
+    from api.enhanced_resume import router as enhanced_router
+    app.include_router(enhanced_router)
+    logger.info("Enhanced AI features loaded successfully")
+except ImportError as e:
+    logger.warning(f"Enhanced AI features not available: {e}")
+except Exception as e:
+    logger.error(f"Failed to load enhanced features: {e}")
+
+# Mount static files for frontend and uploads
+try:
+    app.mount("/static", StaticFiles(directory="../frontend"), name="static")
+except RuntimeError:
+    pass  # Frontend directory might not exist in dev
+
+try:
+    app.mount("/files", StaticFiles(directory="../uploads"), name="files")
+except RuntimeError:
+    pass  # Uploads directory might not exist initially
+
+@app.get("/", response_class=HTMLResponse)
 async def root():
-    """Health check endpoint."""
+    """Serve the frontend HTML interface."""
+    try:
+        with open("../frontend/index.html", "r") as f:
+            return HTMLResponse(content=f.read(), status_code=200)
+    except FileNotFoundError:
+        return HTMLResponse(content="<h1>Frontend not found</h1>", status_code=404)
+
+@app.get("/api")
+async def api_status():
+    """API health check endpoint."""
     return {
         "message": "Job Application Automation API is running",
         "status": "healthy",

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Automation - Resume Tailoring</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .workflow {
+            display: grid;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .step {
+            background: #f7fafc;
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 5px solid #4299e1;
+            position: relative;
+        }
+
+        .step-number {
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background: #4299e1;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .step h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            margin-left: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #3182ce;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: #48bb78;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .alert-success {
+            background: #f0fff4;
+            border: 1px solid #68d391;
+            color: #22543d;
+        }
+
+        .alert-error {
+            background: #fed7d7;
+            border: 1px solid #fc8181;
+            color: #742a2a;
+        }
+
+        .alert-info {
+            background: #ebf8ff;
+            border: 1px solid #63b3ed;
+            color: #2a4365;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4299e1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .json-preview {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+
+        .download-section {
+            text-align: center;
+            padding: 30px;
+            background: #f0fff4;
+            border-radius: 15px;
+            border: 2px dashed #68d391;
+            margin: 20px 0;
+        }
+
+        .download-btn {
+            background: #48bb78;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+        }
+
+        .download-btn:hover {
+            background: #38a169;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Resume Tailoring System</h1>
+            <p>Upload your master resume, paste a job link, and get a perfectly tailored resume in seconds!</p>
+        </div>
+
+        <div class="workflow">
+            <!-- Step 1: Upload Resume -->
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>📄 Upload Your Master Resume</h3>
+                <div class="form-group">
+                    <label for="resume-upload">Choose your resume PDF file:</label>
+                    <input type="file" id="resume-upload" class="form-control" accept=".pdf">
+                </div>
+                <button onclick="uploadResume()" class="btn" id="upload-btn">
+                    Upload Resume
+                </button>
+                <div id="upload-status"></div>
+            </div>
+
+            <!-- Step 2: Job Information -->
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>🔗 Job Information</h3>
+
+                <div class="form-group">
+                    <label>Choose how to add job information:</label>
+                    <div class="grid-2">
+                        <button onclick="showUrlInput()" class="btn" id="url-option">
+                            📎 Paste Job URL
+                        </button>
+                        <button onclick="showTextInput()" class="btn" id="text-option">
+                            📝 Paste Job Description
+                        </button>
+                    </div>
+                </div>
+
+                <!-- URL Input -->
+                <div id="url-input" class="hidden">
+                    <div class="form-group">
+                        <label for="job-url">Job URL (LinkedIn, Indeed, Glassdoor, etc.):</label>
+                        <input type="url" id="job-url" class="form-control"
+                               placeholder="https://www.linkedin.com/jobs/view/123456789">
+                    </div>
+                    <button onclick="parseJobUrl()" class="btn" id="parse-url-btn">
+                        🔍 Parse Job from URL
+                    </button>
+                </div>
+
+                <!-- Text Input -->
+                <div id="text-input" class="hidden">
+                    <div class="form-group">
+                        <label for="job-text">Job Description Text:</label>
+                        <textarea id="job-text" class="form-control" rows="6"
+                                  placeholder="Paste the job description here..."></textarea>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="company-name">Company (optional):</label>
+                            <input type="text" id="company-name" class="form-control"
+                                   placeholder="Google">
+                        </div>
+                        <div class="form-group">
+                            <label for="job-title">Job Title (optional):</label>
+                            <input type="text" id="job-title" class="form-control"
+                                   placeholder="Software Engineer">
+                        </div>
+                    </div>
+                    <button onclick="parseJobText()" class="btn" id="parse-text-btn">
+                        🔍 Parse Job from Text
+                    </button>
+                </div>
+
+                <div id="job-parse-status"></div>
+            </div>
+
+            <!-- Step 3: Parsed Job Preview -->
+            <div class="step hidden" id="job-preview-step">
+                <div class="step-number">3</div>
+                <h3>📋 Parsed Job Information</h3>
+                <p>Review the extracted job information:</p>
+
+                <div id="job-summary" class="alert alert-info"></div>
+
+                <details>
+                    <summary style="cursor: pointer; font-weight: bold; margin-bottom: 10px;">
+                        🔍 View Full Parsed Data (JSON)
+                    </summary>
+                    <div id="job-json-preview" class="json-preview"></div>
+                </details>
+            </div>
+
+            <!-- Step 4: Generate Tailored Resume -->
+            <div class="step hidden" id="generate-step">
+                <div class="step-number">4</div>
+                <h3>✨ Generate Tailored Resume</h3>
+
+                <div class="form-group">
+                    <label>Your contact information:</label>
+                    <div class="grid-2">
+                        <input type="text" id="user-name" class="form-control" placeholder="Your Full Name">
+                        <input type="email" id="user-email" class="form-control" placeholder="your.email@example.com">
+                    </div>
+                    <div class="grid-2" style="margin-top: 10px;">
+                        <input type="tel" id="user-phone" class="form-control" placeholder="(555) 123-4567">
+                        <input type="text" id="user-location" class="form-control" placeholder="City, State">
+                    </div>
+                </div>
+
+                <button onclick="generateTailoredResume()" class="btn btn-success" id="generate-btn">
+                    ⚡ Generate Tailored Resume
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing your request...</p>
+        </div>
+
+        <!-- Results -->
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let currentJobData = null;
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showAlert(type, message, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        function showUrlInput() {
+            document.getElementById('url-input').classList.remove('hidden');
+            document.getElementById('text-input').classList.add('hidden');
+            document.getElementById('url-option').style.background = '#3182ce';
+            document.getElementById('text-option').style.background = '#4299e1';
+        }
+
+        function showTextInput() {
+            document.getElementById('text-input').classList.remove('hidden');
+            document.getElementById('url-input').classList.add('hidden');
+            document.getElementById('text-option').style.background = '#3182ce';
+            document.getElementById('url-option').style.background = '#4299e1';
+        }
+
+        async function uploadResume() {
+            const fileInput = document.getElementById('resume-upload');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showAlert('error', 'Please select a PDF file first.', 'upload-status');
+                return;
+            }
+
+            if (!file.name.toLowerCase().endsWith('.pdf')) {
+                showAlert('error', 'Please select a PDF file.', 'upload-status');
+                return;
+            }
+
+            showLoading();
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/resume/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('success', `✅ Resume uploaded successfully: ${result.filename}`, 'upload-status');
+                } else {
+                    showAlert('error', `❌ Upload failed: ${result.detail || 'Unknown error'}`, 'upload-status');
+                }
+            } catch (error) {
+                showAlert('error', `❌ Upload failed: ${error.message}`, 'upload-status');
+            }
+
+            hideLoading();
+        }
+
+        async function parseJobUrl() {
+            const url = document.getElementById('job-url').value.trim();
+
+            if (!url) {
+                showAlert('error', 'Please enter a job URL.', 'job-parse-status');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch('/resume/parse-url', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentJobData = result;
+                    showJobPreview(result);
+                    showAlert('success', '✅ Job information extracted successfully!', 'job-parse-status');
+                } else {
+                    showAlert('error', `❌ Failed to parse job: ${result.error}`, 'job-parse-status');
+                }
+            } catch (error) {
+                showAlert('error', `❌ Error parsing job: ${error.message}`, 'job-parse-status');
+            }
+
+            hideLoading();
+        }
+
+        async function parseJobText() {
+            const jobText = document.getElementById('job-text').value.trim();
+            const company = document.getElementById('company-name').value.trim();
+            const jobTitle = document.getElementById('job-title').value.trim();
+
+            if (!jobText) {
+                showAlert('error', 'Please enter a job description.', 'job-parse-status');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch('/resume/parse-text', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        job_text: jobText,
+                        company: company || null,
+                        job_title: jobTitle || null
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentJobData = result;
+                    showJobPreview(result);
+                    showAlert('success', '✅ Job information parsed successfully!', 'job-parse-status');
+                } else {
+                    showAlert('error', `❌ Failed to parse job: ${result.error}`, 'job-parse-status');
+                }
+            } catch (error) {
+                showAlert('error', `❌ Error parsing job: ${error.message}`, 'job-parse-status');
+            }
+
+            hideLoading();
+        }
+
+        function showJobPreview(jobData) {
+            const previewStep = document.getElementById('job-preview-step');
+            const generateStep = document.getElementById('generate-step');
+            const summaryDiv = document.getElementById('job-summary');
+            const jsonDiv = document.getElementById('job-json-preview');
+
+            // Show summary
+            summaryDiv.innerHTML = `
+                <strong>Company:</strong> ${jobData.company}<br>
+                <strong>Position:</strong> ${jobData.job_title}<br>
+                <strong>Description Length:</strong> ${jobData.job_description.length} characters
+            `;
+
+            // Show JSON
+            jsonDiv.textContent = JSON.stringify(jobData.formatted_json, null, 2);
+
+            // Show steps
+            previewStep.classList.remove('hidden');
+            generateStep.classList.remove('hidden');
+
+            // Scroll to preview
+            previewStep.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function generateTailoredResume() {
+            if (!currentJobData) {
+                showAlert('error', 'Please parse a job first.', 'results');
+                return;
+            }
+
+            const name = document.getElementById('user-name').value.trim();
+            const email = document.getElementById('user-email').value.trim();
+            const phone = document.getElementById('user-phone').value.trim();
+            const location = document.getElementById('user-location').value.trim();
+
+            if (!name || !email) {
+                showAlert('error', 'Please enter at least your name and email.', 'results');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const personalInfo = {
+                    name: name,
+                    email: email,
+                    phone: phone || "(555) 123-4567",
+                    location: location || "City, State",
+                    linkedin: "linkedin.com/in/yourprofile"
+                };
+
+                const requestData = {
+                    job_details: {
+                        job_title: currentJobData.job_title,
+                        company: currentJobData.company,
+                        job_description: currentJobData.job_description
+                    },
+                    personal_info: personalInfo
+                };
+
+                const response = await fetch('/resume/tailor', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccessResult(result);
+                } else {
+                    showAlert('error', `❌ Failed to generate resume: ${result.error}`, 'results');
+                }
+            } catch (error) {
+                showAlert('error', `❌ Error generating resume: ${error.message}`, 'results');
+            }
+
+            hideLoading();
+        }
+
+        function showSuccessResult(result) {
+            const resultsDiv = document.getElementById('results');
+
+            resultsDiv.innerHTML = `
+                <div class="download-section">
+                    <h2>🎉 Resume Generated Successfully!</h2>
+                    <p><strong>Company:</strong> ${currentJobData.company}</p>
+                    <p><strong>Position:</strong> ${currentJobData.job_title}</p>
+                    <p><strong>Relevance Score:</strong> ${(result.overall_relevance * 100).toFixed(1)}%</p>
+
+                    <div style="margin: 20px 0;">
+                        <p><strong>Stats:</strong></p>
+                        <ul style="text-align: left; display: inline-block;">
+                            <li>Experiences included: ${result.stats.experiences_included}</li>
+                            <li>Projects included: ${result.stats.projects_included}</li>
+                            <li>Estimated pages: ${result.stats.estimated_pages.toFixed(1)}</li>
+                        </ul>
+                    </div>
+
+                    <button onclick="downloadResume('${result.pdf_path}')" class="btn download-btn">
+                        📥 Download Tailored Resume
+                    </button>
+                </div>
+            `;
+
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function downloadResume(pdfPath) {
+            // Create download link
+            const link = document.createElement('a');
+            link.href = `/files/${pdfPath.split('/').pop()}`;
+            link.download = `${currentJobData.company}_${currentJobData.job_title}_Resume.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
