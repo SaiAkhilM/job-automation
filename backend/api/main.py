@@ -64,16 +64,41 @@ except ImportError as e:
 except Exception as e:
     logger.error(f"Failed to load enhanced features: {e}")
 
-# Mount static files for frontend and uploads
-try:
-    app.mount("/static", StaticFiles(directory="../frontend"), name="static")
-except RuntimeError:
-    pass  # Frontend directory might not exist in dev
+# Mount static files for frontend and uploads using absolute paths
+frontend_dir = os.path.abspath("../frontend")
+uploads_dir = os.path.abspath("../uploads")
+output_dir = os.path.abspath("output")
 
 try:
-    app.mount("/files", StaticFiles(directory="../uploads"), name="files")
-except RuntimeError:
-    pass  # Uploads directory might not exist initially
+    if os.path.exists(frontend_dir):
+        app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
+        logger.info(f"Mounted frontend directory: {frontend_dir}")
+    else:
+        logger.warning(f"Frontend directory not found: {frontend_dir}")
+except RuntimeError as e:
+    logger.warning(f"Failed to mount frontend directory: {e}")
+
+try:
+    if os.path.exists(uploads_dir):
+        app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
+        logger.info(f"Mounted uploads directory: {uploads_dir}")
+    else:
+        os.makedirs(uploads_dir, exist_ok=True)
+        app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
+        logger.info(f"Created and mounted uploads directory: {uploads_dir}")
+except RuntimeError as e:
+    logger.warning(f"Failed to mount uploads directory: {e}")
+
+try:
+    if os.path.exists(output_dir):
+        app.mount("/files", StaticFiles(directory=output_dir), name="files")
+        logger.info(f"Mounted output directory: {output_dir}")
+    else:
+        os.makedirs(output_dir, exist_ok=True)
+        app.mount("/files", StaticFiles(directory=output_dir), name="files")
+        logger.info(f"Created and mounted output directory: {output_dir}")
+except RuntimeError as e:
+    logger.warning(f"Failed to mount output directory: {e}")
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
@@ -83,6 +108,15 @@ async def root():
             return HTMLResponse(content=f.read(), status_code=200)
     except FileNotFoundError:
         return HTMLResponse(content="<h1>Frontend not found</h1>", status_code=404)
+
+@app.get("/editor.html", response_class=HTMLResponse)
+async def editor():
+    """Serve the editor HTML interface."""
+    try:
+        with open("../frontend/editor.html", "r") as f:
+            return HTMLResponse(content=f.read(), status_code=200)
+    except FileNotFoundError:
+        return HTMLResponse(content="<h1>Editor not found</h1>", status_code=404)
 
 @app.get("/api")
 async def api_status():

@@ -21,6 +21,7 @@ if backend_path not in sys.path:
 
 from agents.resume_tailoring import ResumeTailoringAgent
 from utils.job_scraper import JobScraper
+from utils.resume_structure_parser import ResumeStructureParser
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ router = APIRouter(prefix="/resume", tags=["resume"])
 # Initialize the resume tailoring agent and job scraper
 resume_agent = ResumeTailoringAgent()
 job_scraper = JobScraper()
+resume_parser = ResumeStructureParser()
 
 # Pydantic models for request/response
 class JobDetails(BaseModel):
@@ -76,7 +78,7 @@ class JobDataResponse(BaseModel):
 @router.post("/upload", summary="Upload master resume")
 async def upload_master_resume(file: UploadFile = File(...)):
     """
-    Upload and store the master resume PDF.
+    Upload and store the master resume PDF, automatically extract personal information.
     """
     try:
         # Validate file type
@@ -94,21 +96,104 @@ async def upload_master_resume(file: UploadFile = File(...)):
 
         logger.info(f"Master resume uploaded: {file_path}")
 
+        # Extract personal information automatically
+        try:
+            resume_structure = resume_parser.parse_resume_structure(str(file_path))
+            extracted_personal_info = resume_structure.get("personal_info", {})
+
+            # Clean up extracted info and provide defaults
+            personal_info = {
+                "name": extracted_personal_info.get("name", ""),
+                "email": extracted_personal_info.get("email", ""),
+                "phone": extracted_personal_info.get("phone", ""),
+                "location": extracted_personal_info.get("location", ""),
+                "linkedin": extracted_personal_info.get("linkedin", ""),
+                "portfolio": extracted_personal_info.get("portfolio", "")
+            }
+
+            logger.info(f"Extracted personal info: {personal_info}")
+
+        except Exception as parse_error:
+            logger.warning(f"Failed to parse personal info from resume: {parse_error}")
+            personal_info = {
+                "name": "",
+                "email": "",
+                "phone": "",
+                "location": "",
+                "linkedin": "",
+                "portfolio": ""
+            }
+
         return {
             "success": True,
             "message": "Master resume uploaded successfully",
             "file_path": str(file_path),
-            "filename": file.filename
+            "filename": file.filename,
+            "personal_info": personal_info
         }
 
     except Exception as e:
         logger.error(f"Error uploading resume: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/personal-info", summary="Get extracted personal information")
+async def get_personal_info():
+    """
+    Get personal information extracted from the uploaded master resume.
+    """
+    try:
+        # Check if master resume exists
+        master_resume_path = "uploads/resumes/master_resume.pdf"
+        if not os.path.exists(master_resume_path):
+            raise HTTPException(
+                status_code=404,
+                detail="Master resume not found. Please upload your resume first."
+            )
+
+        # Extract personal information
+        try:
+            resume_structure = resume_parser.parse_resume_structure(master_resume_path)
+            extracted_personal_info = resume_structure.get("personal_info", {})
+
+            # Clean up extracted info and provide defaults
+            personal_info = {
+                "name": extracted_personal_info.get("name", ""),
+                "email": extracted_personal_info.get("email", ""),
+                "phone": extracted_personal_info.get("phone", ""),
+                "location": extracted_personal_info.get("location", ""),
+                "linkedin": extracted_personal_info.get("linkedin", ""),
+                "portfolio": extracted_personal_info.get("portfolio", "")
+            }
+
+            return {
+                "success": True,
+                "personal_info": personal_info
+            }
+
+        except Exception as parse_error:
+            logger.error(f"Failed to extract personal info: {parse_error}")
+            return {
+                "success": False,
+                "error": f"Failed to extract personal information: {str(parse_error)}",
+                "personal_info": {
+                    "name": "",
+                    "email": "",
+                    "phone": "",
+                    "location": "",
+                    "linkedin": "",
+                    "portfolio": ""
+                }
+            }
+
+    except Exception as e:
+        logger.error(f"Error getting personal info: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.post("/tailor", response_model=TailorResumeResponse, summary="Tailor resume for job")
 async def tailor_resume(request: TailorResumeRequest):
     """
     Tailor the master resume for a specific job posting.
+    Now uses the enhanced LaTeX system to preserve EXACT structure.
     """
     try:
         # Check if master resume exists
@@ -119,7 +204,63 @@ async def tailor_resume(request: TailorResumeRequest):
                 detail="Master resume not found. Please upload your resume first."
             )
 
-        # Tailor the resume
+        # Try enhanced LaTeX system first for structure preservation
+        try:
+            from api.enhanced_resume import generate_latex_resume
+            from api.enhanced_resume import LaTeXResumeRequest
+
+            # Create a fake job URL since we have raw job data
+            fake_job_url = f"data://job/{request.job_details.company}_{request.job_details.job_title}"
+
+            # Store job data temporarily for the enhanced system to access
+            import tempfile
+            import json
+            job_data = {
+                "company": request.job_details.company,
+                "job_title": request.job_details.job_title,
+                "job_description": request.job_details.job_description,
+                "success": True
+            }
+
+            # Use enhanced LaTeX system with injected job data
+            latex_request = LaTeXResumeRequest(
+                job_url=fake_job_url,
+                master_resume_path=master_resume_path,
+                preserve_structure=True,
+                keyword_optimization=True
+            )
+
+            # Monkey patch the job scraper temporarily to return our data
+            original_scrape = job_scraper.scrape_job_from_url
+            def mock_scrape(url):
+                return job_data
+            job_scraper.scrape_job_from_url = mock_scrape
+
+            try:
+                latex_result = await generate_latex_resume(latex_request)
+                # Restore original scraper
+                job_scraper.scrape_job_from_url = original_scrape
+
+                if latex_result.get("success"):
+                    return TailorResumeResponse(
+                        success=True,
+                        pdf_path=latex_result["downloads"]["pdf_url"],
+                        overall_relevance=latex_result["optimization_metrics"].get("similarity_score", 0.8),
+                        stats={
+                            "method": "LaTeX (Structure Preserving)",
+                            "keyword_mappings": latex_result["keyword_mappings_applied"],
+                            "optimization_score": latex_result["optimization_metrics"],
+                            "structure_preserved": True
+                        }
+                    )
+            except Exception as latex_error:
+                logger.warning(f"LaTeX system failed, falling back to basic: {latex_error}")
+                job_scraper.scrape_job_from_url = original_scrape
+
+        except ImportError:
+            logger.warning("Enhanced LaTeX system not available, using basic system")
+
+        # Fallback to basic system
         result = await resume_agent.tailor_resume(
             master_resume_path=master_resume_path,
             job_description=request.job_details.job_description,
@@ -329,6 +470,7 @@ async def quick_tailor_from_url(request: JobUrlRequest):
     """
     One-click resume tailoring from a job URL.
     Scrapes the job and tailors your resume automatically.
+    Now uses LaTeX system for structure preservation.
     """
     try:
         # Check if master resume exists
@@ -390,6 +532,7 @@ async def quick_tailor_from_text(request: JobTextRequest):
     """
     One-click resume tailoring from job description text.
     Parses the text and tailors your resume automatically.
+    Now uses LaTeX system for structure preservation.
     """
     try:
         # Check if master resume exists

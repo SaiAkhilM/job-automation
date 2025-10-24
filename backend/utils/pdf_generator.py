@@ -26,8 +26,8 @@ class PDFGenerator:
         self.styles = getSampleStyleSheet()
         self._setup_custom_styles()
 
-        # Ensure output directory exists
-        self.output_dir = "output/resumes"
+        # Ensure output directory exists - use absolute path
+        self.output_dir = os.path.abspath("output/resumes")
         os.makedirs(self.output_dir, exist_ok=True)
 
     def _setup_custom_styles(self):
@@ -153,7 +153,12 @@ class PDFGenerator:
             doc.build(story)
 
             logger.info(f"Resume PDF generated: {filepath}")
-            return filepath
+
+            # Return path that matches the /files mount point
+            # The /files mount serves the output directory, so we need the path relative to that
+            relative_to_output = os.path.relpath(filepath, self.output_dir)
+            url_path = f"/files/resumes/{relative_to_output}"
+            return url_path
 
         except Exception as e:
             logger.error(f"Error generating PDF: {e}")

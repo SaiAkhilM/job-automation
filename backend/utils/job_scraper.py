@@ -5,6 +5,7 @@ from URLs and raw text descriptions.
 
 import re
 import os
+import json
 import logging
 from typing import Dict, Any, Optional
 import requests
@@ -94,7 +95,7 @@ class JobScraper:
         try:
             logger.info(f"Using ScrapingBee API with AI extraction to scrape: {url}")
 
-            # Advanced ScrapingBee parameters for job sites
+            # Advanced ScrapingBee parameters for job sites with proper encoding
             params = {
                 'render_js': 'true',  # Enable JavaScript rendering
                 'stealth_proxy': 'true',  # Use stealth proxies for maximum success rate
@@ -102,8 +103,14 @@ class JobScraper:
                 'block_ads': 'true',  # Block ads for cleaner content
                 'wait': 3000,  # Wait 3 seconds for JavaScript to fully load
                 'wait_for': '.job-description, .jobDescription, [data-testid*="description"], main',  # Wait for job content
-                'ai_query': 'Extract the job title, company name, job description, requirements, responsibilities, and qualifications from this job posting page',
-                'json_response': 'true'  # Get structured JSON response
+                'ai_query': 'Extract ONLY the English job title, company name, job description, requirements, responsibilities, and qualifications from this job posting page. Ignore any non-English text or navigation elements.',
+                'json_response': 'true',  # Get structured JSON response
+                'screenshot': 'false',  # Disable screenshots to reduce response size
+                'extract_rules': json.dumps({
+                    'job_title': {'selector': 'h1, .job-title, [data-testid*="title"]', 'attribute': 'text'},
+                    'company': {'selector': '.company-name, [data-testid*="company"], .employer', 'attribute': 'text'},
+                    'description': {'selector': '.job-description, .job-details, [data-testid*="description"]', 'attribute': 'text'}
+                })
             }
 
             response = self.scrapingbee_client.get(url, params=params)
@@ -113,27 +120,37 @@ class JobScraper:
                 # Fallback to basic scraping if stealth proxy fails
                 return self._scrape_with_basic_scrapingbee(url)
 
+            # Ensure proper encoding for response content
+            if response.encoding:
+                response.encoding = 'utf-8'
+
             # Try to parse AI-extracted JSON first
             try:
                 json_data = response.json()
                 if 'ai_extraction' in json_data and json_data['ai_extraction']:
                     ai_data = json_data['ai_extraction']
+
+                    # Combine all text fields and clean them
+                    combined_description = ' '.join(filter(None, [
+                        ai_data.get('job_description', ''),
+                        ai_data.get('requirements', ''),
+                        ai_data.get('responsibilities', ''),
+                        ai_data.get('qualifications', '')
+                    ]))
+
                     return {
                         "success": True,
                         "job_title": self._clean_text(ai_data.get('job_title', 'Unknown Position')),
                         "company": self._clean_text(ai_data.get('company_name', 'Unknown Company')),
-                        "job_description": self._clean_text(ai_data.get('job_description', '') +
-                                                           ai_data.get('requirements', '') +
-                                                           ai_data.get('responsibilities', '') +
-                                                           ai_data.get('qualifications', '')),
+                        "job_description": self._clean_text(combined_description),
                         "source_url": url,
                         "extraction_method": "scrapingbee_ai"
                     }
             except (ValueError, KeyError) as e:
                 logger.warning(f"Failed to parse AI extraction, falling back to HTML parsing: {e}")
 
-            # Fallback to HTML parsing
-            soup = BeautifulSoup(response.content, 'html.parser')
+            # Fallback to HTML parsing with proper encoding
+            soup = BeautifulSoup(response.content, 'html.parser', from_encoding='utf-8')
             result = self._parse_job_content(soup, url)
             result["extraction_method"] = "scrapingbee_html"
             return result
@@ -282,16 +299,78 @@ class JobScraper:
         return self._scrape_generic(url)
 
     def _scrape_handshake(self, url: str) -> Dict[str, Any]:
-        """Scrape Handshake job posting."""
-        return self._scrape_generic(url)
+        """
+        Scrape Handshake job posting with manual fallback.
+
+        Handshake requires authentication, so this provides a user-friendly
+        fallback that guides users to copy-paste the job description manually.
+        """
+        logger.warning(f"Handshake URL detected: {url}")
+        logger.warning("Handshake requires authentication - returning manual entry guidance")
+
+        # Extract job ID from URL for reference
+        job_id = "unknown"
+        if "/jobs/" in url:
+            try:
+                job_id = url.split("/jobs/")[-1].split("/")[0]
+            except:
+                pass
+
+        return {
+            "success": False,
+            "error": "HANDSHAKE_AUTH_REQUIRED",
+            "job_title": "Handshake Position",
+            "company": "Please copy from Handshake",
+            "job_description": f"""HANDSHAKE AUTHENTICATION REQUIRED
+
+This job posting is from Handshake (Job ID: {job_id}) which requires you to be logged in.
+
+TO CONTINUE:
+1. Go to this URL in your browser: {url}
+2. Log in to your Handshake account
+3. Copy the entire job description text
+4. Come back here and paste it using the "Paste Job Description" option
+
+INSTRUCTIONS FOR COPYING:
+- Copy the job title, company name, and full description
+- Include requirements, responsibilities, and qualifications
+- Don't worry about formatting - the AI will parse it automatically
+
+Once you paste the job description, the system will work exactly the same way!""",
+            "manual_entry_required": True,
+            "handshake_url": url,
+            "job_id": job_id,
+            "extraction_method": "manual_fallback_required"
+        }
 
     def _clean_text(self, text: str) -> str:
-        """Clean and normalize extracted text."""
+        """Clean extracted text by removing extra whitespace, unwanted elements, and fixing encoding issues."""
         if not text:
-            return ""
+            return "Not specified"
 
-        # Remove extra whitespace
+        # Handle potential encoding issues
+        if isinstance(text, bytes):
+            try:
+                text = text.decode('utf-8')
+            except UnicodeDecodeError:
+                try:
+                    text = text.decode('latin-1')
+                except UnicodeDecodeError:
+                    text = text.decode('utf-8', errors='ignore')
+
+        # Remove or replace non-printable and problematic characters
+        text = ''.join(char for char in text if char.isprintable() or char.isspace())
+
+        # Remove Chinese/other non-Latin characters that might appear due to encoding issues
+        import unicodedata
+        text = ''.join(char for char in text if unicodedata.category(char)[0] in ('L', 'N', 'P', 'S', 'Z') and ord(char) < 1024)
+
+        # Remove extra whitespace and normalize
         text = re.sub(r'\s+', ' ', text.strip())
+
+        # Remove HTML entities if any remain
+        import html
+        text = html.unescape(text)
 
         # Remove common unwanted phrases
         unwanted_phrases = [
@@ -307,11 +386,19 @@ class JobScraper:
             'Get connected',
             'Enter your email',
             'UK or EU?',
-            'Handshake'
+            'Handshake',
+            'Cookie Policy',
+            'Privacy Policy',
+            'Terms of Service',
+            'All Rights Reserved'
         ]
 
         for phrase in unwanted_phrases:
             text = text.replace(phrase, '')
+
+        # Remove very short text that's likely navigation
+        if len(text.strip()) < 10:
+            return "Not specified"
 
         return text.strip()
 

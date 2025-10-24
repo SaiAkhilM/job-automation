@@ -25,3 +25,6 @@ scrapingbee==2.0.2
 # AI and ML
 scikit-learn==1.3.2
 numpy==1.24.3
+
+# LaTeX for professional resume generation
+pylatex==1.4.2
