@@ -143,6 +143,122 @@ LaTeX Integration → Online Compilation → PDF + .tex Download
 9. Download Files - .tex and/or PDF
 ```
 
+### 🚧 **Phase 2.75: Research-Based Tailoring Optimization** (IN PROGRESS)
+**Status: Active Development - October 24, 2025**
+
+#### Critical User Requirements:
+**Problem**: Current system uses generic keyword expansions that don't match job descriptions' actual language. Need to implement proven resume optimization strategies that mirror EXACT job posting language.
+
+**User Feedback**:
+- ❌ Generic keyword mappings make keywords "bigger and more wordy" without matching job language
+- ✅ Need EXACT language mirroring from job descriptions (10.6x interview boost research)
+- ✅ 2-3% keyword density from actual job keywords only
+- ✅ Reorder sections by relevance (Featured Projects → Additional Projects → Work Experience)
+- ✅ Focus on accomplishments over responsibilities (NO false metric addition)
+- ✅ User control through minimal Google Docs-style editor
+- ✅ Maintain exact LaTeX formatting through code reordering
+
+#### Implementation Plan:
+
+**Phase 2.75.1: Remove Generic Keyword Mappings**
+- [ ] Delete all hard-coded `base_tech_mappings` from `keyword_optimizer.py` (lines 32-63)
+- [ ] Delete `action_verb_mappings` (lines 66-77)
+- [ ] Delete `industry_mappings` (lines 80-88)
+- [ ] Replace with job-specific extraction using GPT-4o
+- [ ] Extract EXACT phrases from job description only
+- [ ] Target 2-3% keyword density (10-15 keywords per 500 words)
+
+**Phase 2.75.2: Implement Section Reordering by Relevance**
+**3-Section Structure** (User-Specified):
+1. **Featured Projects** (5 projects) → Most relevant projects ordered best to least
+2. **Additional Projects** (7 projects) → All more relevant than work experience, ordered by relevance
+3. **Work Experience** (5 experiences) → Least relevant section, ordered by relevance
+
+**Implementation Method**:
+- [ ] Create relevance scoring system for each project/experience
+- [ ] Score based on keyword matches to job requirements
+- [ ] Reorder by copy/pasting entire LaTeX blocks (preserves formatting)
+- [ ] Never change LaTeX formatting - only reorder code blocks
+- [ ] Implement in `resume_best_practices.py` and `ai_latex_integration.py`
+
+**Phase 2.75.3: Accomplishments-Focused Rewriting (NO New Metrics)**
+- [ ] Focus ONLY on reframing responsibilities → accomplishments
+- [ ] Use job description's own action verbs
+- [ ] Mirror exact job title when applicable
+- [ ] **NEVER add metrics not in original resume** (authenticity requirement)
+- [ ] Update AI prompts in `enhanced_llm_service.py`
+
+**Phase 2.75.4: Build Minimal Google Docs-Style Editor**
+**New File**: `frontend/minimal-editor.html`
+
+**Features to Include**:
+- [ ] Text selection, deletion, and addition
+- [ ] Undo/redo functionality
+- [ ] Word count display
+- [ ] Before/after split view
+- [ ] Highlight sections for deletion
+- [ ] LaTeX formatting preservation
+
+**Features to EXCLUDE**:
+- ❌ Text resizing
+- ❌ Colors/formatting tools
+- ❌ Images, tables
+- ❌ Complex formatting
+
+**Phase 2.75.5: Update Documentation**
+- [ ] Fix README.md misleading description
+  - **Remove**: "transforms job posting screenshots into perfectly tailored LaTeX resumes"
+  - **Add**: "takes in and scrapes job posting screenshots descriptions and edits your resume while maintaining exact original formatting by reordering and including keywords using AI"
+- [x] Add complete plan to PLAN.md (this section)
+
+**Phase 2.75.6: Update Master Resume Parser**
+- [ ] Parse user's updated LaTeX code (provided October 24, 2025)
+- [ ] Store structure: Objective, Technical Skills, Featured Projects (5), Additional Projects (7), Work Experience (5), Education
+- [ ] Ensure proper parsing for reordering logic
+
+#### Research-Backed Optimizations:
+- **Exact Job Title Matching**: 10.6x better interview chances
+- **2-3% Keyword Density**: Optimal ATS compatibility (99% of companies use ATS)
+- **Language Mirroring**: Use employer's exact phrasing and terminology
+- **Accomplishments over Responsibilities**: Focus on impact and results
+- **Section Reordering**: Most relevant content first
+
+#### Expected Results:
+- ✅ 10.6x interview boost from exact job title matching
+- ✅ 99%+ ATS compatibility with natural keyword integration
+- ✅ User maintains full control with minimal editor
+- ✅ Resume speaks employer's language exactly
+- ✅ Authentic content (no false metrics)
+- ✅ Perfect LaTeX formatting preservation
+
+#### Files to Modify:
+1. `backend/utils/keyword_optimizer.py` - Remove generic mappings, add job-specific extraction
+2. `backend/utils/resume_best_practices.py` - Add reordering + accomplishment reframing
+3. `backend/utils/enhanced_llm_service.py` - Update AI prompts for exact language mirroring
+4. `backend/utils/ai_latex_integration.py` - Add LaTeX reordering logic
+5. `backend/utils/master_resume_parser.py` - Parse updated LaTeX code
+6. `frontend/minimal-editor.html` - NEW minimal Google Docs-style editor
+7. `README.md` - Fix misleading description
+
+#### Technical Architecture:
+```
+Screenshot Upload → Vision API → Job Data Extraction →
+EXACT Keyword Extraction (GPT-4o) → Relevance Scoring →
+LaTeX Section Reordering (Copy/Paste Blocks) → Accomplishment Reframing →
+Minimal Editor (User Control) → Final PDF Generation
+```
+
+#### Key Principles:
+- ✅ Mirror EXACT job description language
+- ✅ 2-3% keyword density (job-specific only)
+- ✅ Reorder sections by relevance
+- ✅ Accomplishments over responsibilities
+- ❌ NO generic keyword expansion
+- ❌ NO metric addition (authenticity)
+- ❌ NO formatting changes to LaTeX
+
+---
+
 ### 🚧 **Phase 3: Job Discovery Engine** (PLANNED - DEPRIORITIZED)
 **Status: Not Started - Simplified Approach Prioritized**
 

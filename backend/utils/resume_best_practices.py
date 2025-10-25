@@ -442,3 +442,109 @@ class ResumeBestPractices:
         report["best_practices_followed"] = [rule.name for rule in self.tailoring_rules]
 
         return report
+
+    def calculate_relevance_score(
+        self,
+        item: Dict[str, Any],
+        job_requirements: Dict[str, Any]
+    ) -> float:
+        """
+        Calculate relevance score (0-100) for a project or experience based on job requirements.
+
+        Uses multiple factors:
+        - Keyword matches from job description
+        - Technical skills alignment
+        - Action verbs used in job posting
+        - Exact phrases from job description
+        """
+        score = 0.0
+        max_score = 100.0
+
+        # Extract all text from the item
+        item_text = " ".join(item.get("bullets", [])).lower()
+        if "title" in item:
+            item_text += " " + item["title"].lower()
+        if "subtitle" in item:
+            item_text += " " + item["subtitle"].lower()
+
+        # Factor 1: Required skills matching (40 points)
+        required_skills = job_requirements.get("required_skills", [])
+        if required_skills:
+            matches = sum(1 for skill in required_skills if skill.lower() in item_text)
+            score += (matches / len(required_skills)) * 40
+
+        # Factor 2: Preferred skills matching (20 points)
+        preferred_skills = job_requirements.get("preferred_skills", [])
+        if preferred_skills:
+            matches = sum(1 for skill in preferred_skills if skill.lower() in item_text)
+            score += (matches / len(preferred_skills)) * 20
+
+        # Factor 3: Exact phrases to mirror (25 points)
+        exact_phrases = job_requirements.get("exact_phrases_to_mirror", [])
+        if exact_phrases:
+            matches = sum(1 for phrase in exact_phrases if phrase.lower() in item_text)
+            score += (matches / len(exact_phrases)) * 25
+
+        # Factor 4: Technical terms with context (15 points)
+        technical_terms = job_requirements.get("technical_terms_with_context", {})
+        if technical_terms:
+            matches = sum(1 for term in technical_terms.keys() if term.lower() in item_text)
+            score += (matches / len(technical_terms)) * 15
+
+        return min(score, max_score)  # Cap at 100
+
+    def reorder_sections_by_relevance(
+        self,
+        master_content: Dict[str, Any],
+        job_requirements: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Reorder resume sections by relevance to job description.
+
+        CRITICAL 3-Section Structure:
+        1. Featured Projects (5) - Most relevant first
+        2. Additional Projects (7) - All more relevant than work experience
+        3. Work Experience (5) - Least relevant, ordered by relevance
+
+        Returns reordered content preserving all items, just in new order.
+        """
+        reordered_content = master_content.copy()
+
+        try:
+            logger.info("Calculating relevance scores and reordering sections")
+
+            # Calculate relevance scores for all sections
+            featured_projects = master_content.get("featured_projects", [])
+            additional_projects = master_content.get("additional_projects", [])
+            work_experience = master_content.get("work_experience", [])
+
+            # Score each item
+            featured_scores = [(proj, self.calculate_relevance_score(proj, job_requirements))
+                             for proj in featured_projects]
+            additional_scores = [(proj, self.calculate_relevance_score(proj, job_requirements))
+                               for proj in additional_projects]
+            experience_scores = [(exp, self.calculate_relevance_score(exp, job_requirements))
+                               for exp in work_experience]
+
+            # Reorder Featured Projects (most relevant first)
+            featured_sorted = sorted(featured_scores, key=lambda x: x[1], reverse=True)
+            reordered_content["featured_projects"] = [item[0] for item in featured_sorted]
+
+            # Reorder Additional Projects (by relevance)
+            additional_sorted = sorted(additional_scores, key=lambda x: x[1], reverse=True)
+            reordered_content["additional_projects"] = [item[0] for item in additional_sorted]
+
+            # Reorder Work Experience (by relevance)
+            experience_sorted = sorted(experience_scores, key=lambda x: x[1], reverse=True)
+            reordered_content["work_experience"] = [item[0] for item in experience_sorted]
+
+            # Log scoring for debugging
+            logger.info(f"Featured Projects scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in featured_sorted[:3]]}")
+            logger.info(f"Additional Projects scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in additional_sorted[:3]]}")
+            logger.info(f"Work Experience scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in experience_sorted[:3]]}")
+
+            return reordered_content
+
+        except Exception as e:
+            logger.error(f"Error reordering sections: {e}")
+            return master_content  # Return original if reordering fails

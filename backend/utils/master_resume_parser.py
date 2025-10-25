@@ -156,45 +156,22 @@ class MasterResumeParser:
                     "Provided technical troubleshooting and customer service for hardware, software, and network connectivity issues.",
                     "Maintained detailed documentation of technical issues and resolutions to improve knowledge base resources."
                 ]
+            },
+            {
+                "title": "FitnessFormulation Business",
+                "subtitle": "Fitness Consultation Service",
+                "achievement": "",
+                "dates": "Mar. 2023 -- Present",
+                "bullets": [
+                    "Founded and created website for online business creating personalized workout plans for customers, tailored to their needs, goals, constraints, and criteria.",
+                    "Managed end-to-end operations including website development, customer acquisition, and service delivery."
+                ]
             }
         ]
 
     def _get_additional_projects(self) -> List[Dict[str, Any]]:
-        """Return additional projects in structured format."""
+        """Return additional projects in structured format (7 projects)."""
         return [
-            {
-                "title": "Drivessist",
-                "subtitle": "Real-Time Proximity Warning System",
-                "achievement": "SF AI Vibe Coding Hackathon",
-                "dates": "Sep 2025 -- Present",
-                "bullets": [
-                    "Developed real-time proximity warning system integrating ESP32-C3 microcontroller with ultrasonic sensors to broadcast distance data via Bluetooth Low Energy to web application.",
-                    "Built intelligent voice coaching interface using Web Bluetooth API and browser Speech Synthesis to process sensor data streams and deliver instant audio safety alerts to drivers, achieving sub-100ms response times for collision prevention.",
-                    "\\textbf{Skills:} ESP32-C3 Development $\\bullet$ Ultrasonic Sensors $\\bullet$ Bluetooth Low Energy $\\bullet$ Web APIs (Speech Synthesis) $\\bullet$ JavaScript $\\bullet$ Real-time Data Processing"
-                ]
-            },
-            {
-                "title": "ProtoBuddy",
-                "subtitle": "MCP - AI Agents Hackathon",
-                "achievement": "AI Hardware Engineering Assistant",
-                "dates": "Sep 2025 -- Present",
-                "bullets": [
-                    "Eliminated component compatibility guesswork by scraping datasheets and providing verified compatibility analysis for Arduino/Raspberry Pi projects, preventing hallucination issues common in generic AI models.",
-                    "Designed using Claude API for intelligent conversation, Apify for dynamic PDF datasheet parsing, Redis for RAG-powered caching, and custom compatibility engine validating voltage levels, communication protocols, and power requirements with 95\\% accuracy.",
-                    "\\textbf{Skills:} LLM Integration (Claude API) $\\bullet$ MCP $\\bullet$ RAG Systems $\\bullet$ Prompt Engineering $\\bullet$ Python $\\bullet$ Real-time Data Processing"
-                ]
-            },
-            {
-                "title": "TailorApply",
-                "subtitle": "AI-Powered Job Application Automation Platform",
-                "achievement": "",
-                "dates": "Sep 2025 --  Present",
-                "bullets": [
-                    "Developed platform that intelligently matches users with 50+ relevant positions, dynamically tailors resumes, and generates personalized cover letters for each job posting, automatically submitting applications at scale.",
-                    "Built to differentiate from competitors by combining intelligent resume customization with bulk application submission, significantly increasing both quality and quantity of job applications.",
-                    "\\textbf{Skills:} Python $\\bullet$ AI Agent Development $\\bullet$ LLM Integration $\\bullet$ Machine Learning $\\bullet$ Prompt Engineering"
-                ]
-            },
             {
                 "title": "Laundry Folding Machine Prototype",
                 "subtitle": "Automated Apparel Sorting System",
@@ -229,13 +206,36 @@ class MasterResumeParser:
                 ]
             },
             {
-                "title": "FitnessFormulation Business",
-                "subtitle": "Fitness Consultation Service",
-                "achievement": "",
-                "dates": "Mar. 2023 -- Present",
+                "title": "Drivessist",
+                "subtitle": "Real-Time Proximity Warning System",
+                "achievement": "SF AI Vibe Coding Hackathon",
+                "dates": "Sep 2025 -- Present",
                 "bullets": [
-                    "Founded and created website for online business creating personalized workout plans for customers, tailored to their needs, goals, constraints, and criteria.",
-                    "Managed end-to-end operations including website development, customer acquisition, and service delivery."
+                    "Developed real-time proximity warning system integrating ESP32-C3 microcontroller with ultrasonic sensors to broadcast distance data via Bluetooth Low Energy to web application.",
+                    "Built intelligent voice coaching interface using Web Bluetooth API and browser Speech Synthesis to process sensor data streams and deliver instant audio safety alerts to drivers, achieving sub-100ms response times for collision prevention.",
+                    "\\textbf{Skills:} ESP32-C3 Development $\\bullet$ Ultrasonic Sensors $\\bullet$ Bluetooth Low Energy $\\bullet$ Web APIs (Speech Synthesis) $\\bullet$ JavaScript $\\bullet$ Real-time Data Processing"
+                ]
+            },
+            {
+                "title": "ProtoBuddy",
+                "subtitle": "MCP - AI Agents Hackathon",
+                "achievement": "AI Hardware Engineering Assistant",
+                "dates": "Sep 2025 -- Present",
+                "bullets": [
+                    "Eliminated component compatibility guesswork by scraping datasheets and providing verified compatibility analysis for Arduino/Raspberry Pi projects, preventing hallucination issues common in generic AI models.",
+                    "Designed using Claude API for intelligent conversation, Apify for dynamic PDF datasheet parsing, Redis for RAG-powered caching, and custom compatibility engine validating voltage levels, communication protocols, and power requirements with 95\\% accuracy.",
+                    "\\textbf{Skills:} LLM Integration (Claude API) $\\bullet$ MCP $\\bullet$ RAG Systems $\\bullet$ Prompt Engineering $\\bullet$ Python $\\bullet$ Real-time Data Processing"
+                ]
+            },
+            {
+                "title": "TailorApply",
+                "subtitle": "AI-Powered Job Application Automation Platform",
+                "achievement": "",
+                "dates": "Sep 2025 --  Present",
+                "bullets": [
+                    "Designed and implemented an AI workflow leveraging the OpenAI API to scrape job screenshots, extract relevant details, and intelligently reorder resume sections with targeted keywords—strictly preserving original formatting and all experience entries, while providing a LaTeX-powered PDF output pipeline.",
+                    "Built core automation and editor workflow with ClaudeCode, enabling secure uploads, robust key management, and an interactive UI where users can edit or instantly revert any AI-generated resume changes for complete control.",
+                    "\\textbf{Skills:} Python $\\bullet$ AI Agent Development $\\bullet$ LLM Integration $\\bullet$ Machine Learning $\\bullet$ Prompt Engineering"
                 ]
             },
             {

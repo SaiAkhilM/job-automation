@@ -28,64 +28,9 @@ class KeywordOptimizer:
 
     def __init__(self):
         """Initialize the keyword optimizer."""
-        # Technical skill mappings for better ATS compatibility
-        self.base_tech_mappings = {
-            # Programming languages - make them more ATS-friendly
-            "Python": "Python (Django, Flask, FastAPI)",
-            "JavaScript": "JavaScript (React, Node.js, ES6+)",
-            "C/C++": "C/C++ (Embedded Systems, Arduino)",
-            "React Native": "React Native (Cross-platform Mobile Development)",
-
-            # Hardware/Embedded - expand for ATS
-            "ESP32-C3": "ESP32-C3 (IoT Development, Embedded Systems)",
-            "Arduino": "Arduino (Embedded Programming, Prototyping)",
-            "PCB": "PCB Design and Soldering",
-            "IoT": "IoT Systems (Internet of Things)",
-            "BLE": "Bluetooth Low Energy (BLE, Wireless Communication)",
-
-            # AI/ML - make more comprehensive
-            "AI": "Artificial Intelligence (AI)",
-            "Machine Learning": "Machine Learning (ML, AI)",
-            "Computer Vision": "Computer Vision (CV, Image Processing)",
-            "LLM": "Large Language Models (LLM, AI)",
-            "RAG": "RAG Systems (Retrieval-Augmented Generation)",
-
-            # CAD/Design - expand for searchability
-            "CAD": "CAD (Computer-Aided Design)",
-            "3D Modeling": "3D Modeling and Design",
-            "Fusion 360": "Fusion 360 (3D CAD Design)",
-            "Onshape": "Onshape (Cloud-based CAD)",
-
-            # General engineering terms
-            "Prototyping": "Rapid Prototyping and Manufacturing",
-            "Circuit Design": "Circuit Design and Analysis",
-            "Real-time": "Real-time Systems and Data Processing"
-        }
-
-        # Action verb enhancements for impact
-        self.action_verb_mappings = {
-            "built": "engineered and built",
-            "created": "designed and created",
-            "developed": "architected and developed",
-            "implemented": "successfully implemented",
-            "managed": "led and managed",
-            "designed": "strategically designed",
-            "integrated": "seamlessly integrated",
-            "optimized": "efficiently optimized",
-            "automated": "fully automated",
-            "delivered": "successfully delivered"
-        }
-
-        # Industry-specific terms
-        self.industry_mappings = {
-            "startup": "early-stage technology company",
-            "hackathon": "competitive programming event",
-            "prototype": "proof-of-concept prototype",
-            "system": "scalable system architecture",
-            "platform": "comprehensive platform solution",
-            "application": "enterprise application",
-            "solution": "innovative solution"
-        }
+        # All keyword mappings are now generated dynamically from job descriptions
+        # NO generic mappings - everything is job-specific
+        logger.info("KeywordOptimizer initialized - using job-specific extraction only")
 
     def generate_keyword_mappings(
         self,
@@ -107,47 +52,38 @@ class KeywordOptimizer:
             Dictionary mapping original keywords to optimized versions
         """
         try:
-            logger.info("Generating intelligent keyword mappings")
+            logger.info("Generating job-specific keyword mappings (NO generic expansions)")
 
-            # Extract keywords from job posting
+            # Extract keywords from job posting ONLY
             job_keywords = self._extract_job_keywords(job_description, job_requirements)
 
             # Analyze company culture and tech stack
             company_keywords = self._extract_company_keywords(company_info)
 
-            # Generate targeted mappings
+            # Generate targeted mappings ONLY from job description
             mappings = {}
 
-            # Add base technical mappings
-            mappings.update(self.base_tech_mappings)
-
-            # Add job-specific enhancements
+            # ONLY job-specific enhancements (NO generic mappings)
             job_specific_mappings = self._generate_job_specific_mappings(
                 job_keywords, master_resume_content
             )
             mappings.update(job_specific_mappings)
 
-            # Add company-specific optimizations
+            # Add company-specific optimizations (if company info available)
             company_specific_mappings = self._generate_company_specific_mappings(
                 company_keywords, master_resume_content
             )
             mappings.update(company_specific_mappings)
 
-            # Add action verb enhancements
-            mappings.update(self.action_verb_mappings)
-
-            # Add industry-specific terms
-            mappings.update(self.industry_mappings)
-
-            # Filter mappings to avoid conflicts
+            # Filter mappings to avoid conflicts and ensure quality
             filtered_mappings = self._filter_and_validate_mappings(mappings, master_resume_content)
 
-            logger.info(f"Generated {len(filtered_mappings)} keyword mappings")
+            logger.info(f"Generated {len(filtered_mappings)} job-specific keyword mappings")
             return filtered_mappings
 
         except Exception as e:
             logger.error(f"Failed to generate keyword mappings: {e}")
-            return self.base_tech_mappings  # Return base mappings as fallback
+            return {}  # Return empty dict instead of generic mappings
 
     def _extract_job_keywords(self, job_description: str, requirements: List[str]) -> Set[str]:
         """Extract important keywords from job posting."""
@@ -213,55 +149,23 @@ class KeywordOptimizer:
         job_keywords: Set[str],
         resume_content: Dict[str, Any]
     ) -> Dict[str, str]:
-        """Generate mappings specific to the job requirements."""
+        """
+        Generate mappings specific to the job requirements.
+
+        This method now returns minimal mappings - the real keyword extraction
+        happens in the AI-powered tailoring system using GPT-4o to extract
+        EXACT phrases from job descriptions.
+
+        For now, this returns an empty dict as all keyword extraction is done
+        via the enhanced_llm_service using GPT-4o.
+        """
         mappings = {}
 
-        # If job mentions specific technologies, enhance related skills
-        if "react" in job_keywords:
-            mappings.update({
-                "JavaScript": "JavaScript (React, ES6+, Frontend)",
-                "React Native": "React Native (React, Cross-platform)",
-                "frontend": "frontend development (React, JavaScript)"
-            })
+        # TODO: This will be replaced with GPT-4o based exact phrase extraction
+        # in the enhanced_llm_service.py where we can extract the EXACT language
+        # from the job description without generic expansions
 
-        if "python" in job_keywords:
-            mappings.update({
-                "Python": "Python (Django, Flask, Data Science)",
-                "backend": "backend development (Python, APIs)",
-                "AI": "AI/ML (Python, TensorFlow, PyTorch)"
-            })
-
-        if "mobile" in job_keywords:
-            mappings.update({
-                "React Native": "React Native (iOS, Android, Cross-platform)",
-                "app": "mobile application development",
-                "development": "mobile development expertise"
-            })
-
-        if "iot" in job_keywords or "embedded" in job_keywords:
-            mappings.update({
-                "ESP32": "ESP32 (IoT, Embedded Systems, Real-time)",
-                "Arduino": "Arduino (Embedded Programming, IoT)",
-                "sensors": "sensor integration and IoT systems",
-                "hardware": "hardware engineering and embedded systems"
-            })
-
-        if "ai" in job_keywords or "machine learning" in job_keywords:
-            mappings.update({
-                "AI": "Artificial Intelligence and Machine Learning",
-                "Machine Learning": "Machine Learning (Supervised, Unsupervised)",
-                "Computer Vision": "Computer Vision (OpenCV, Deep Learning)",
-                "algorithm": "AI algorithms and model development"
-            })
-
-        if "startup" in job_keywords or "entrepreneurship" in job_keywords:
-            mappings.update({
-                "founded": "co-founded and scaled",
-                "startup": "early-stage technology venture",
-                "business": "technology business development",
-                "product": "product development and innovation"
-            })
-
+        logger.info("Job-specific mappings delegated to AI-powered extraction")
         return mappings
 
     def _generate_company_specific_mappings(
@@ -269,41 +173,18 @@ class KeywordOptimizer:
         company_keywords: Set[str],
         resume_content: Dict[str, Any]
     ) -> Dict[str, str]:
-        """Generate mappings specific to the company culture and tech stack."""
+        """
+        Generate mappings specific to the company culture and tech stack.
+
+        Now returns minimal mappings - company-specific language mirroring
+        happens in the AI-powered tailoring system using GPT-4o.
+        """
         mappings = {}
 
-        # If company emphasizes innovation
-        if "innovation" in company_keywords:
-            mappings.update({
-                "created": "innovated and created",
-                "built": "pioneered and built",
-                "developed": "innovatively developed"
-            })
+        # TODO: This will be replaced with GPT-4o based company language extraction
+        # where we extract EXACT phrases from company descriptions and culture info
 
-        # If company is data-focused
-        if any(keyword in company_keywords for keyword in ["data", "analytics", "ml", "ai"]):
-            mappings.update({
-                "analysis": "data analysis and insights",
-                "processing": "data processing and analytics",
-                "system": "data-driven system architecture"
-            })
-
-        # If company is cloud-focused
-        if any(keyword in company_keywords for keyword in ["cloud", "aws", "azure", "gcp"]):
-            mappings.update({
-                "deployment": "cloud deployment and scaling",
-                "architecture": "cloud-native architecture",
-                "system": "distributed cloud systems"
-            })
-
-        # If company values collaboration
-        if "collaboration" in company_keywords:
-            mappings.update({
-                "worked": "collaborated cross-functionally",
-                "team": "collaborative team environment",
-                "project": "collaborative project delivery"
-            })
-
+        logger.info("Company-specific mappings delegated to AI-powered extraction")
         return mappings
 
     def _filter_and_validate_mappings(

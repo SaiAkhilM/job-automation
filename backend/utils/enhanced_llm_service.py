@@ -529,7 +529,9 @@ Please be thorough and extract all visible text. If any field is not visible or 
             job_title = job_data.get("job_title", "")
 
             prompt = f"""
-Analyze this job posting and extract structured requirements:
+Analyze this job posting and extract EXACT language and phrases for resume tailoring.
+
+CRITICAL: Extract the EXACT words and phrases used in the job description - DO NOT paraphrase or generalize.
 
 Company: {company}
 Position: {job_title}
@@ -539,6 +541,7 @@ Job Description:
 
 Extract the following in JSON format:
 {{
+    "exact_job_title": "The EXACT job title as written in the posting",
     "required_skills": ["skill1", "skill2", ...],
     "preferred_skills": ["skill1", "skill2", ...],
     "experience_level": "entry/mid/senior",
@@ -546,10 +549,23 @@ Extract the following in JSON format:
     "required_qualifications": ["qualification1", "qualification2", ...],
     "technical_requirements": ["requirement1", "requirement2", ...],
     "soft_skills": ["skill1", "skill2", ...],
-    "keywords_to_emphasize": ["keyword1", "keyword2", ...]
+    "keywords_to_emphasize": ["keyword1", "keyword2", ...],
+    "exact_phrases_to_mirror": ["EXACT phrase 1 from job description", "EXACT phrase 2", ...],
+    "action_verbs_used": ["designed", "developed", "led", ...],
+    "technical_terms_with_context": {{"Python": "Python for data analysis", "AWS": "AWS cloud infrastructure"}},
+    "key_phrases_for_matching": ["10-15 EXACT multi-word phrases that appear in job description"],
+    "target_keyword_count": "Estimate 10-15 keywords for 500 word resume (2-3% density)"
 }}
 
-Focus on extracting specific skills, technologies, and qualifications mentioned.
+RULES:
+1. Use EXACT terminology from the job posting - copy the actual words
+2. Extract specific action verbs they use (developed, led, designed, etc.)
+3. Extract complete phrases, not just individual words
+4. Identify the specific context for technical terms (e.g., "Python for backend services" not just "Python")
+5. Target 2-3% keyword density (10-15 keywords per 500 words)
+6. Mirror the exact job title for 10.6x interview boost
+
+Focus on EXACT language mirroring, not generic expansion.
 """
 
             response = self.client.chat.completions.create(
@@ -580,6 +596,7 @@ Focus on extracting specific skills, technologies, and qualifications mentioned.
             else:
                 # Fallback basic requirements
                 return {
+                    "exact_job_title": job_title,
                     "required_skills": [],
                     "preferred_skills": [],
                     "experience_level": "mid",
@@ -588,6 +605,11 @@ Focus on extracting specific skills, technologies, and qualifications mentioned.
                     "technical_requirements": [],
                     "soft_skills": [],
                     "keywords_to_emphasize": [],
+                    "exact_phrases_to_mirror": [],
+                    "action_verbs_used": [],
+                    "technical_terms_with_context": {},
+                    "key_phrases_for_matching": [],
+                    "target_keyword_count": "10-15",
                     "job_title": job_title,
                     "company": company
                 }
@@ -595,8 +617,20 @@ Focus on extracting specific skills, technologies, and qualifications mentioned.
         except Exception as e:
             logger.error(f"Error extracting job requirements: {e}")
             return {
+                "exact_job_title": job_data.get("job_title", ""),
                 "required_skills": [],
                 "preferred_skills": [],
+                "experience_level": "mid",
+                "key_responsibilities": [],
+                "required_qualifications": [],
+                "technical_requirements": [],
+                "soft_skills": [],
+                "keywords_to_emphasize": [],
+                "exact_phrases_to_mirror": [],
+                "action_verbs_used": [],
+                "technical_terms_with_context": {},
+                "key_phrases_for_matching": [],
+                "target_keyword_count": "10-15",
                 "job_title": job_data.get("job_title", ""),
                 "company": job_data.get("company", "")
             }
@@ -610,12 +644,21 @@ Focus on extracting specific skills, technologies, and qualifications mentioned.
         """Generate AI-powered optimizations for resume content."""
         try:
             prompt = f"""
-As a resume optimization expert, provide specific improvements for this resume to better match the job requirements.
+As a resume optimization expert, provide specific improvements to mirror the EXACT language from the job posting.
 
-Job: {job_requirements.get('job_title', '')} at {job_requirements.get('company', '')}
+CRITICAL RULES:
+1. Use EXACT phrases and terminology from the job description
+2. Mirror the exact job title: {job_requirements.get('exact_job_title', job_requirements.get('job_title', ''))}
+3. Use ONLY action verbs that appear in the job posting: {', '.join(job_requirements.get('action_verbs_used', []))}
+4. Focus on accomplishments over responsibilities (reframe existing content)
+5. NEVER add metrics or quantifiable data not in original resume
+6. Target 2-3% keyword density ({job_requirements.get('target_keyword_count', '10-15')} keywords)
 
-Required Skills: {', '.join(job_requirements.get('required_skills', []))}
-Key Responsibilities: {', '.join(job_requirements.get('key_responsibilities', []))}
+Job: {job_requirements.get('exact_job_title', job_requirements.get('job_title', ''))} at {job_requirements.get('company', '')}
+
+EXACT phrases to mirror: {', '.join(job_requirements.get('exact_phrases_to_mirror', [])[:10])}
+Action verbs from job posting: {', '.join(job_requirements.get('action_verbs_used', []))}
+Technical terms with context: {json.dumps(job_requirements.get('technical_terms_with_context', {}))}
 
 Current Resume Sections:
 {json.dumps(tailored_sections, indent=2)}
@@ -623,29 +666,33 @@ Current Resume Sections:
 Provide specific optimizations in JSON format:
 {{
     "bullet_improvements": [
-        {{"original": "original bullet", "improved": "improved version", "reasoning": "why this is better"}},
+        {{"original": "original bullet", "improved": "improved version using EXACT job language", "reasoning": "mirrors job posting phrase: [exact phrase]"}},
         ...
     ],
     "skill_enhancements": [
-        {{"skill": "skill name", "enhancement": "how to present it better"}},
+        {{"skill": "skill name", "enhancement": "EXACT terminology from job posting"}},
         ...
     ],
     "keyword_additions": [
-        {{"section": "experience/projects/skills", "keyword": "keyword to add", "context": "where/how to add it"}},
+        {{"section": "experience/projects/skills", "keyword": "EXACT keyword from job description", "context": "where/how to add it"}},
         ...
     ],
     "action_verb_upgrades": [
-        {{"weak_verb": "original verb", "strong_verb": "replacement verb", "context": "where used"}},
+        {{"weak_verb": "original verb", "strong_verb": "verb FROM job posting", "context": "where used"}},
+        ...
+    ],
+    "accomplishment_reframes": [
+        {{"responsibility": "original responsibility-focused bullet", "accomplishment": "reframed as accomplishment (NO new metrics)", "reasoning": "focuses on impact"}},
         ...
     ]
 }}
 
 Focus on:
-1. ATS keyword optimization
-2. Quantified achievements
-3. Strong action verbs
-4. Skills alignment with job requirements
-5. Authentic enhancements (don't add false information)
+1. EXACT language mirroring from job description (10.6x interview boost for exact job title match)
+2. Reframe responsibilities → accomplishments (using existing content only)
+3. Use action verbs FROM the job posting
+4. 2-3% keyword density with job-specific terms
+5. NEVER add metrics not in original resume (authenticity is critical)
 """
 
             response = self.client.chat.completions.create(
@@ -675,7 +722,8 @@ Focus on:
                     "bullet_improvements": [],
                     "skill_enhancements": [],
                     "keyword_additions": [],
-                    "action_verb_upgrades": []
+                    "action_verb_upgrades": [],
+                    "accomplishment_reframes": []
                 }
 
         except Exception as e:
@@ -684,7 +732,8 @@ Focus on:
                 "bullet_improvements": [],
                 "skill_enhancements": [],
                 "keyword_additions": [],
-                "action_verb_upgrades": []
+                "action_verb_upgrades": [],
+                "accomplishment_reframes": []
             }
 
     def _apply_ai_optimizations(

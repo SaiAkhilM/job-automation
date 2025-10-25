@@ -1,6 +1,6 @@
 # AI-Powered Screenshot-Based Resume Tailoring System
 
-Advanced AI system that transforms job posting screenshots into perfectly tailored LaTeX resumes with proven optimization techniques. Features OpenAI Vision API, GPT-4o tailoring engine, and professional LaTeX compilation.
+Advanced AI system that takes in and scrapes job posting screenshots, extracts job descriptions, and intelligently edits your resume while maintaining exact original formatting by reordering sections and including targeted keywords using AI. Features OpenAI Vision API, GPT-4o tailoring engine, and professional LaTeX compilation.
 
 ## 🔗 Repository
 

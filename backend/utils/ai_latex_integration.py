@@ -27,12 +27,14 @@ class AILaTeXIntegration:
         from utils.master_resume_parser import MasterResumeParser
         from utils.latex_compiler import LaTeXCompiler
         from utils.keyword_optimizer import KeywordOptimizer
+        from utils.resume_best_practices import ResumeBestPractices
 
         self.master_parser = MasterResumeParser()
         self.latex_compiler = LaTeXCompiler()
         self.keyword_optimizer = KeywordOptimizer()
+        self.best_practices = ResumeBestPractices()
 
-        logger.info("AI-LaTeX integration service initialized")
+        logger.info("AI-LaTeX integration service initialized with section reordering")
 
     def generate_tailored_resume(
         self,
@@ -88,18 +90,27 @@ class AILaTeXIntegration:
                 optimized_content
             )
 
+            # Step 5.5: Reorder sections by relevance (CRITICAL for job matching)
+            # Featured Projects → Additional Projects → Work Experience
+            # Each section ordered by relevance score
+            job_requirements = ai_tailoring_result.get("job_requirements", {})
+            reordered_content = self.best_practices.reorder_sections_by_relevance(
+                final_content,
+                job_requirements
+            )
+
             # Step 6: Compile to LaTeX and PDF
             company = job_data.get('company', 'Unknown_Company')
             position = job_data.get('job_title', 'Position')
 
             pdf_url = self.latex_compiler.compile_resume(
-                final_content,
+                reordered_content,
                 company,
                 position
             )
 
             # Step 7: Save LaTeX source for download
-            latex_content = self._generate_latex_source(final_content)
+            latex_content = self._generate_latex_source(reordered_content)
             latex_url = self.latex_compiler.save_latex_source(
                 latex_content,
                 company,
@@ -109,7 +120,7 @@ class AILaTeXIntegration:
             # Step 8: Generate optimization report
             optimization_report = self._generate_report(
                 master_content,
-                final_content,
+                reordered_content,
                 ai_tailoring_result,
                 keyword_mappings
             )
