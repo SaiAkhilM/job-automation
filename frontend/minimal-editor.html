@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Editor - Minimal Google Docs Style</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 16px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .toolbar {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar button {
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+            transition: all 0.2s;
+        }
+
+        .toolbar button:hover:not(:disabled) {
+            background: #f5f5f5;
+            border-color: #999;
+        }
+
+        .toolbar button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .toolbar button.primary {
+            background: #1a73e8;
+            color: white;
+            border-color: #1a73e8;
+        }
+
+        .toolbar button.primary:hover:not(:disabled) {
+            background: #1557b0;
+        }
+
+        .toolbar .separator {
+            width: 1px;
+            height: 24px;
+            background: #ddd;
+        }
+
+        .word-count {
+            margin-left: auto;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .split-view {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .pane {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .pane-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #ddd;
+            padding: 12px 20px;
+            font-weight: 500;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .pane-content {
+            padding: 24px;
+            min-height: 600px;
+            max-height: 800px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .editable-content {
+            outline: none;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .editable-content:focus {
+            background: #fafafa;
+        }
+
+        .read-only-content {
+            color: #555;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .section-highlight {
+            background: #fff3cd;
+            border-left: 3px solid #ffc107;
+            padding-left: 8px;
+            margin: 8px 0;
+        }
+
+        .deleted-section {
+            background: #f8d7da;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .instructions {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 4px;
+        }
+
+        .instructions h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1976d2;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .instructions li {
+            margin: 4px 0;
+        }
+
+        @media (max-width: 1200px) {
+            .split-view {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Resume Editor - Manual Editing & Section Deletion</h1>
+        <p>Review AI-tailored resume and make manual edits. Delete irrelevant sections or modify any text.</p>
+    </div>
+
+    <div class="toolbar">
+        <button onclick="deleteSelected()" title="Delete selected text">Delete Selected</button>
+        <button onclick="undo()" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button onclick="redo()" id="redoBtn" title="Redo (Ctrl+Y)">↷ Redo</button>
+        <div class="separator"></div>
+        <button onclick="revertChanges()" title="Restore original version">Revert All Changes</button>
+        <div class="separator"></div>
+        <button onclick="generatePDF()" class="primary">Generate Final PDF</button>
+        <span class="word-count" id="wordCount">Words: 0</span>
+    </div>
+
+    <div class="container">
+        <div class="instructions">
+            <h3>✏️ How to Use This Editor</h3>
+            <ul>
+                <li><strong>Edit Text:</strong> Click in the right pane and type, delete, or modify any text freely</li>
+                <li><strong>Delete Sections:</strong> Select text you want to remove and click "Delete Selected"</li>
+                <li><strong>Undo/Redo:</strong> Use toolbar buttons or keyboard shortcuts (Ctrl+Z / Ctrl+Y)</li>
+                <li><strong>Compare:</strong> Left pane shows original, right pane shows your edits (changes highlighted)</li>
+                <li><strong>Revert:</strong> Click "Revert All Changes" to restore original version</li>
+                <li><strong>Note:</strong> LaTeX formatting is preserved - only content changes, not structure</li>
+            </ul>
+        </div>
+
+        <div class="split-view">
+            <div class="pane">
+                <div class="pane-header">📄 Original Resume (Read-Only)</div>
+                <div class="pane-content">
+                    <div class="read-only-content" id="originalContent">
+                        <div class="loading">Loading original resume...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pane">
+                <div class="pane-header">✏️ Editable Resume (Your Changes)</div>
+                <div class="pane-content">
+                    <div class="editable-content" id="editableContent" contenteditable="true" spellcheck="true">
+                        <div class="loading">Loading editable resume...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // History management for undo/redo
+        class EditHistory {
+            constructor() {
+                this.history = [];
+                this.currentIndex = -1;
+                this.maxHistory = 50;
+            }
+
+            push(content) {
+                // Remove any history after current index
+                this.history = this.history.slice(0, this.currentIndex + 1);
+
+                // Add new state
+                this.history.push(content);
+
+                // Limit history size
+                if (this.history.length > this.maxHistory) {
+                    this.history.shift();
+                } else {
+                    this.currentIndex++;
+                }
+
+                this.updateButtons();
+            }
+
+            undo() {
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                    this.updateButtons();
+                    return this.history[this.currentIndex];
+                }
+                return null;
+            }
+
+            redo() {
+                if (this.currentIndex < this.history.length - 1) {
+                    this.currentIndex++;
+                    this.updateButtons();
+                    return this.history[this.currentIndex];
+                }
+                return null;
+            }
+
+            updateButtons() {
+                document.getElementById('undoBtn').disabled = this.currentIndex <= 0;
+                document.getElementById('redoBtn').disabled = this.currentIndex >= this.history.length - 1;
+            }
+
+            clear() {
+                this.history = [];
+                this.currentIndex = -1;
+                this.updateButtons();
+            }
+        }
+
+        // Initialize
+        const editHistory = new EditHistory();
+        let originalResumeText = '';
+        let editableElement = null;
+
+        // Load resume data from localStorage or API
+        function loadResumeData() {
+            // Try to get from localStorage (passed from main page)
+            const tailoredResume = localStorage.getItem('tailored_resume_text');
+            const originalResume = localStorage.getItem('original_resume_text');
+
+            if (tailoredResume) {
+                originalResumeText = tailoredResume;
+                document.getElementById('originalContent').textContent = originalResume || tailoredResume;
+                document.getElementById('editableContent').textContent = tailoredResume;
+
+                // Initialize history
+                editHistory.push(tailoredResume);
+                updateWordCount();
+            } else {
+                // Fallback: show demo content
+                loadDemoContent();
+            }
+        }
+
+        // Load demo content for testing
+        function loadDemoContent() {
+            const demo = `FEATURED PROJECTS
+
+FitForm Fitness | AI Fitness Form Tracking | Winner @ YC AI Coding Agents Hackathon | Aug. 2025 -- Present
+• Selected as finalist from ~100 teams. Won Best Use of Same.new track (1 of 6 awards at Y Combinator).
+• Built AI-powered personal trainer preventing sports injuries through real-time form correction in 8 hours using wearable IMU sensors, computer vision, and AI coaching agents.
+• System tracks body movement and delivers instant feedback for exercises from golf swings to deadlifts.
+• Skills: IMU Sensors • Computer Vision • AI Agent Development • Machine Learning • Real-time Data Processing • Agentic Coding
+
+ADDITIONAL PROJECTS
+
+Laundry Folding Machine Prototype | Automated Apparel Sorting System | Jun. 2023 -- Aug. 2023
+• Engineered laundry folding machine with automated folding for pants, shorts, t-shirts, and long-sleeved shirts, complete with sorting functionality to separate clothes into distinct piles.
+• Integrated servomotors, Arduino Uno, custom algorithms, and mechanical design demonstrating proficiency in mechatronics and control systems.
+• Skills: Arduino Development • CAD (Onshape) • Mechanical Design • PCB Soldering • C/C++ • Rapid Prototyping • Manufacturing & Machining
+
+WORK EXPERIENCE
+
+Entrepreneur | Jul. 2025 -- Present
+Entrepreneur & Startup Incubator (E.S.I) | Remote
+• Developing Scrollogy educational app while co-founding two hardware + AI startups, working on both hardware prototyping and app development.
+• Gained hands-on experience in product development, AI tool integration, and go-to-market strategy.
+• Won Y Combinator AI Agents Hackathon with team.`;
+
+            originalResumeText = demo;
+            document.getElementById('originalContent').textContent = demo;
+            document.getElementById('editableContent').textContent = demo;
+            editHistory.push(demo);
+            updateWordCount();
+        }
+
+        // Delete selected text
+        function deleteSelected() {
+            const selection = window.getSelection();
+            if (!selection.rangeCount) return;
+
+            const range = selection.getRangeAt(0);
+            const editableDiv = document.getElementById('editableContent');
+
+            if (!editableDiv.contains(range.commonAncestorContainer)) {
+                alert('Please select text in the editable pane (right side)');
+                return;
+            }
+
+            // Delete selection
+            range.deleteContents();
+
+            // Save to history
+            editHistory.push(editableDiv.textContent);
+            updateWordCount();
+        }
+
+        // Undo
+        function undo() {
+            const previousContent = editHistory.undo();
+            if (previousContent !== null) {
+                document.getElementById('editableContent').textContent = previousContent;
+                updateWordCount();
+            }
+        }
+
+        // Redo
+        function redo() {
+            const nextContent = editHistory.redo();
+            if (nextContent !== null) {
+                document.getElementById('editableContent').textContent = nextContent;
+                updateWordCount();
+            }
+        }
+
+        // Revert all changes
+        function revertChanges() {
+            if (confirm('Are you sure you want to revert all changes? This cannot be undone.')) {
+                document.getElementById('editableContent').textContent = originalResumeText;
+                editHistory.clear();
+                editHistory.push(originalResumeText);
+                updateWordCount();
+            }
+        }
+
+        // Update word count
+        function updateWordCount() {
+            const text = document.getElementById('editableContent').textContent;
+            const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
+            document.getElementById('wordCount').textContent = `Words: ${words}`;
+        }
+
+        // Track content changes
+        document.addEventListener('DOMContentLoaded', () => {
+            editableElement = document.getElementById('editableContent');
+
+            // Load resume data
+            loadResumeData();
+
+            // Track changes (debounced)
+            let changeTimeout;
+            editableElement.addEventListener('input', () => {
+                updateWordCount();
+
+                // Debounce history saves (only save after 1 second of no typing)
+                clearTimeout(changeTimeout);
+                changeTimeout = setTimeout(() => {
+                    editHistory.push(editableElement.textContent);
+                }, 1000);
+            });
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+                    e.preventDefault();
+                    undo();
+                } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+                    e.preventDefault();
+                    redo();
+                }
+            });
+        });
+
+        // Generate final PDF
+        function generatePDF() {
+            const editedContent = document.getElementById('editableContent').textContent;
+
+            // Save to localStorage for backend to pick up
+            localStorage.setItem('user_edited_resume', editedContent);
+
+            if (confirm('Generate final PDF with your edits?\n\nThis will send your edited resume to the LaTeX compiler.')) {
+                // Call backend API
+                fetch('http://localhost:8000/resume/generate-final-pdf', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        edited_content: editedContent,
+                        job_data: JSON.parse(localStorage.getItem('current_job_data') || '{}')
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('PDF generated successfully!\n\nDownloading now...');
+
+                        // Download PDF
+                        if (data.pdf_url) {
+                            window.location.href = `http://localhost:8000${data.pdf_url}`;
+                        }
+
+                        // Download LaTeX source
+                        if (data.latex_source_url) {
+                            setTimeout(() => {
+                                window.location.href = `http://localhost:8000${data.latex_source_url}`;
+                            }, 1000);
+                        }
+                    } else {
+                        alert('Error generating PDF: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error connecting to backend. Make sure the server is running on http://localhost:8000');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
