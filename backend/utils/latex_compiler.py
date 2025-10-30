@@ -95,41 +95,41 @@ class LaTeXCompiler:
         """Populate the LaTeX template with optimized content."""
         populated = template
 
-        # Replace personal information
-        personal_info = content["personal_info"]
-        populated = populated.replace("{{NAME}}", personal_info["name"])
-        populated = populated.replace("{{LOCATION}}", personal_info["location"])
-        populated = populated.replace("{{PHONE}}", personal_info["phone"])
-        populated = populated.replace("{{EMAIL}}", personal_info["email"])
-        populated = populated.replace("{{WEBSITE}}", personal_info["website"])
-        populated = populated.replace("{{WEBSITE_DISPLAY}}", personal_info["website_display"])
-        populated = populated.replace("{{LINKEDIN}}", personal_info["linkedin"])
-        populated = populated.replace("{{LINKEDIN_DISPLAY}}", personal_info["linkedin_display"])
+        # Replace personal information (flexible for dynamic content)
+        personal_info = content.get("personal_info", {})
+        populated = populated.replace("{{NAME}}", personal_info.get("name", ""))
+        populated = populated.replace("{{LOCATION}}", personal_info.get("location", ""))
+        populated = populated.replace("{{PHONE}}", personal_info.get("phone", ""))
+        populated = populated.replace("{{EMAIL}}", personal_info.get("email", ""))
+        populated = populated.replace("{{WEBSITE}}", personal_info.get("website", "https://yourwebsite.com"))
+        populated = populated.replace("{{WEBSITE_DISPLAY}}", personal_info.get("website_display", "yourwebsite.com"))
+        populated = populated.replace("{{LINKEDIN}}", personal_info.get("linkedin", "https://linkedin.com/in/yourprofile"))
+        populated = populated.replace("{{LINKEDIN_DISPLAY}}", personal_info.get("linkedin_display", "linkedin.com/in/yourprofile"))
 
         # Replace objective
-        populated = populated.replace("{{OBJECTIVE}}", content["objective"])
+        populated = populated.replace("{{OBJECTIVE}}", content.get("objective", ""))
 
-        # Replace technical skills
-        skills = content["technical_skills"]
-        populated = populated.replace("{{HARDWARE_SKILLS}}", skills["hardware_skills"])
-        populated = populated.replace("{{SOFTWARE_SKILLS}}", skills["software_skills"])
-        populated = populated.replace("{{AI_SKILLS}}", skills["ai_skills"])
-        populated = populated.replace("{{DESIGN_SKILLS}}", skills["design_skills"])
+        # Replace technical skills (flexible for different skill categories)
+        skills = content.get("technical_skills", {})
+        populated = populated.replace("{{HARDWARE_SKILLS}}", skills.get("hardware_skills", ""))
+        populated = populated.replace("{{SOFTWARE_SKILLS}}", skills.get("software_skills", ""))
+        populated = populated.replace("{{AI_SKILLS}}", skills.get("ai_skills", ""))
+        populated = populated.replace("{{DESIGN_SKILLS}}", skills.get("design_skills", ""))
 
         # Replace featured projects
-        featured_projects_latex = self._format_projects(content["featured_projects"])
+        featured_projects_latex = self._format_projects(content.get("featured_projects", []))
         populated = populated.replace("{{FEATURED_PROJECTS}}", featured_projects_latex)
 
         # Replace work experience
-        work_experience_latex = self._format_work_experience(content["work_experience"])
+        work_experience_latex = self._format_work_experience(content.get("work_experience", []))
         populated = populated.replace("{{WORK_EXPERIENCE}}", work_experience_latex)
 
         # Replace additional projects
-        additional_projects_latex = self._format_projects(content["additional_projects"])
+        additional_projects_latex = self._format_projects(content.get("additional_projects", []))
         populated = populated.replace("{{ADDITIONAL_PROJECTS}}", additional_projects_latex)
 
         # Replace education
-        education_latex = self._format_education(content["education"])
+        education_latex = self._format_education(content.get("education", []))
         populated = populated.replace("{{EDUCATION}}", education_latex)
 
         return populated

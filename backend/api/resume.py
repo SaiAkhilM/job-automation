@@ -4,7 +4,7 @@ FastAPI routes for resume tailoring functionality.
 
 import os
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 import shutil
@@ -122,28 +122,54 @@ class LaTeXGenerationResponse(BaseModel):
 @router.post("/upload", summary="Upload master resume")
 async def upload_master_resume(file: UploadFile = File(...)):
     """
-    Upload and store the master resume PDF, automatically extract personal information.
+    Upload and store the master resume (PDF or LaTeX).
+
+    Supports:
+    - .tex files (LaTeX source) - RECOMMENDED for highest accuracy
+    - .pdf files (will use generic PDF parser - limited accuracy)
     """
     try:
         # Validate file type
-        if not file.filename.endswith('.pdf'):
-            raise HTTPException(status_code=400, detail="Only PDF files are supported")
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in ['.pdf', '.tex']:
+            raise HTTPException(status_code=400, detail="Only PDF and LaTeX (.tex) files are supported")
 
         # Create upload directory
         upload_dir = Path("uploads/resumes")
         upload_dir.mkdir(parents=True, exist_ok=True)
 
-        # Save file
-        file_path = upload_dir / "master_resume.pdf"
+        # Save file with appropriate name
+        if file_ext == '.tex':
+            file_path = upload_dir / "master_resume.tex"
+        else:
+            file_path = upload_dir / "master_resume.pdf"
+
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        logger.info(f"Master resume uploaded: {file_path}")
+        logger.info(f"Master resume uploaded: {file_path} (type: {file_ext})")
 
-        # Extract personal information automatically
+        # Extract personal information and structure based on file type
         try:
-            resume_structure = resume_parser.parse_resume_structure(str(file_path))
-            extracted_personal_info = resume_structure.get("personal_info", {})
+            if file_ext == '.tex':
+                # Use LaTeX parser for .tex files
+                from utils.latex_parser import LaTeXParser
+                from utils.master_resume_parser import MasterResumeParser
+
+                latex_parser = LaTeXParser()
+                resume_structure = latex_parser.parse_latex_file(str(file_path))
+                extracted_personal_info = resume_structure.get("personal_info", {})
+
+                # Load parsed structure into master_resume_parser for later use
+                master_parser = MasterResumeParser()
+                master_parser.load_from_parsed_latex(resume_structure)
+
+                logger.info("Parsed LaTeX resume successfully and loaded into master parser")
+            else:
+                # Use PDF parser for .pdf files (generic, less accurate)
+                resume_structure = resume_parser.parse_resume_structure(str(file_path))
+                extracted_personal_info = resume_structure.get("personal_info", {})
+                logger.warning("Using PDF parser - for best results, upload .tex file")
 
             # Clean up extracted info and provide defaults
             personal_info = {
@@ -532,15 +558,17 @@ async def generate_ai_tailoring_preview(request: AITailoringPreviewRequest):
             )
 
         # Parse master resume if sections not provided
+        # Use master_resume_parser which has the correct dictionary format
         if not request.master_resume_sections:
             try:
-                resume_structure = resume_parser.parse_resume_structure(master_resume_path)
-                master_resume_sections = resume_structure.get("sections", {})
+                from utils.master_resume_parser import MasterResumeParser
+                master_parser = MasterResumeParser()
+                master_resume_sections = master_parser.get_master_content()
             except Exception as e:
-                logger.error(f"Error parsing master resume: {e}")
+                logger.error(f"Error getting master resume content: {e}")
                 return AITailoringPreviewResponse(
                     success=False,
-                    error=f"Failed to parse master resume: {str(e)}"
+                    error=f"Failed to get master resume content: {str(e)}"
                 )
         else:
             master_resume_sections = request.master_resume_sections
@@ -886,3 +914,209 @@ async def generate_latex_resume(request: LaTeXGenerationRequest):
             success=False,
             error=f"Generation error: {str(e)}"
         )
+
+def _generate_position_map(original_content: Dict[str, Any], tailored_content: Dict[str, Any]) -> Dict[str, Dict[str, Dict[str, int]]]:
+    """
+    Generate position mappings showing before/after positions of items.
+
+    Args:
+        original_content: Original resume structure
+        tailored_content: Tailored resume structure
+
+    Returns:
+        Dictionary mapping section -> item_identifier -> {before: X, after: Y}
+    """
+    position_map = {}
+
+    # Helper to create unique identifier for an item
+    def get_item_id(item):
+        if isinstance(item, dict):
+            # Use title as identifier (projects/work experience)
+            return item.get("title", "") or item.get("company", "")
+        return str(item)
+
+    # Process featured projects
+    orig_featured = original_content.get("featured_projects", [])
+    tail_featured = tailored_content.get("featured_projects", [])
+    position_map["featured_projects"] = {}
+
+    for before_idx, item in enumerate(orig_featured, 1):
+        item_id = get_item_id(item)
+        # Find where this item appears in tailored version
+        after_idx = next((i + 1 for i, t in enumerate(tail_featured) if get_item_id(t) == item_id), None)
+        if after_idx:
+            position_map["featured_projects"][item_id] = {"before": before_idx, "after": after_idx}
+
+    # Process work experience
+    orig_work = original_content.get("work_experience", [])
+    tail_work = tailored_content.get("work_experience", [])
+    position_map["work_experience"] = {}
+
+    for before_idx, item in enumerate(orig_work, 1):
+        item_id = get_item_id(item)
+        after_idx = next((i + 1 for i, t in enumerate(tail_work) if get_item_id(t) == item_id), None)
+        if after_idx:
+            position_map["work_experience"][item_id] = {"before": before_idx, "after": after_idx}
+
+    # Process additional projects
+    orig_additional = original_content.get("additional_projects", [])
+    tail_additional = tailored_content.get("additional_projects", [])
+    position_map["additional_projects"] = {}
+
+    for before_idx, item in enumerate(orig_additional, 1):
+        item_id = get_item_id(item)
+        after_idx = next((i + 1 for i, t in enumerate(tail_additional) if get_item_id(t) == item_id), None)
+        if after_idx:
+            position_map["additional_projects"][item_id] = {"before": before_idx, "after": after_idx}
+
+    return position_map
+
+@router.post("/get-resume-html")
+async def get_resume_html(request: Dict[str, Any]):
+    """
+    Get HTML versions of original and tailored resumes for visual editor.
+
+    Returns both original and AI-tailored resume as HTML for side-by-side display.
+    """
+    try:
+        from utils.master_resume_parser import MasterResumeParser
+        from utils.latex_to_html_renderer import LaTeXToHTMLRenderer
+
+        job_data = request.get("job_data", {})
+
+        # Get master resume content
+        master_parser = MasterResumeParser()
+        original_content = master_parser.get_master_content()
+
+        # Get AI-tailored version
+        if enhanced_llm:
+            # Transform master resume structure to match what tailoring expects
+            # The tailoring code expects: experience, projects, skills, summary
+            # But master resume has: work_experience, featured_projects, technical_skills, objective
+            resume_sections_for_tailoring = {
+                "experience": original_content.get("work_experience", []),
+                "projects": original_content.get("featured_projects", []) + original_content.get("additional_projects", []),
+                "skills": original_content.get("technical_skills", {}),
+                "summary": original_content.get("objective", ""),
+                "education": original_content.get("education", []),
+                "personal_info": original_content.get("personal_info", {})
+            }
+
+            tailoring_result = enhanced_llm.tailor_resume_with_best_practices(
+                resume_sections=resume_sections_for_tailoring,
+                job_data=job_data
+            )
+
+            if tailoring_result.get("success"):
+                tailored_sections = tailoring_result.get("tailored_sections", {})
+
+                # Handle skills - if tailoring returns a list instead of dict, use original
+                tailored_skills = tailored_sections.get("skills", original_content.get("technical_skills", {}))
+                if isinstance(tailored_skills, list):
+                    # Tailoring returned a list, but we need a dict for technical_skills
+                    # Keep original structure
+                    tailored_skills = original_content.get("technical_skills", {})
+                elif not isinstance(tailored_skills, dict):
+                    # Something else entirely, use original
+                    tailored_skills = original_content.get("technical_skills", {})
+
+                # Transform back to master resume structure
+                tailored_content = {
+                    "personal_info": tailored_sections.get("personal_info", original_content.get("personal_info", {})),
+                    "objective": tailored_sections.get("summary", original_content.get("objective", "")),
+                    "technical_skills": tailored_skills,
+                    "featured_projects": tailored_sections.get("projects", [])[:4],  # First 4 as featured
+                    "work_experience": tailored_sections.get("experience", original_content.get("work_experience", [])),
+                    "additional_projects": tailored_sections.get("projects", [])[4:],  # Rest as additional
+                    "education": tailored_sections.get("education", original_content.get("education", []))
+                }
+            else:
+                # Fallback to original if AI fails
+                logger.warning(f"AI tailoring failed, using original content: {tailoring_result.get('error', 'Unknown error')}")
+                tailored_content = original_content
+        else:
+            tailored_content = original_content
+
+        # Generate position mappings for highlighting order changes
+        position_map = _generate_position_map(original_content, tailored_content)
+
+        # Convert to HTML
+        html_renderer = LaTeXToHTMLRenderer()
+        original_html = html_renderer.render_resume_to_html(original_content, editable=False, position_map=position_map)
+        # Pass original_content for highlighting changes in tailored version
+        tailored_html = html_renderer.render_resume_to_html(tailored_content, editable=True, original_content=original_content, position_map=position_map)
+
+        logger.info("Successfully generated HTML versions for visual editor")
+
+        return {
+            "success": True,
+            "original_html": original_html,
+            "tailored_html": tailored_html
+        }
+
+    except Exception as e:
+        logger.error(f"Error generating resume HTML: {e}")
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+@router.post("/finalize-pdf")
+async def finalize_pdf(request: Dict[str, Any]):
+    """
+    Convert edited HTML resume to PDF.
+
+    Takes edited HTML from visual editor, converts back to LaTeX structure,
+    and compiles to final PDF.
+    """
+    try:
+        from utils.master_resume_parser import MasterResumeParser
+        from utils.latex_compiler import LaTeXCompiler
+        from bs4 import BeautifulSoup
+
+        edited_html = request.get("edited_html", "")
+        job_data = request.get("job_data", {})
+
+        if not edited_html:
+            return {
+                "success": False,
+                "error": "No edited content provided"
+            }
+
+        # Parse HTML to extract text content
+        # For now, we'll use the master content structure and just update text
+        # This is a simplified approach - full HTML parsing could be added later
+
+        master_parser = MasterResumeParser()
+        content = master_parser.get_master_content()
+
+        # TODO: Parse edited_html and update content structure
+        # For MVP, we'll use the master content as-is
+        # Future enhancement: Parse HTML and extract edited text
+
+        # Compile to PDF
+        latex_compiler = LaTeXCompiler()
+        company = job_data.get("company", "Company")
+        position = job_data.get("job_title", "Position")
+
+        pdf_url = latex_compiler.compile_resume(content, company, position)
+
+        # Save LaTeX source
+        template = latex_compiler._load_template()
+        latex_content = latex_compiler._populate_template(template, content)
+        latex_url = latex_compiler.save_latex_source(latex_content, company, position)
+
+        logger.info(f"Successfully generated final PDF: {pdf_url}")
+
+        return {
+            "success": True,
+            "pdf_url": pdf_url,
+            "latex_url": latex_url
+        }
+
+    except Exception as e:
+        logger.error(f"Error finalizing PDF: {e}")
+        return {
+            "success": False,
+            "error": str(e)
+        }

@@ -102,7 +102,7 @@ class MasterResumeParser:
             {
                 "title": "Published Research",
                 "subtitle": "Neuroengineering Literature Review",
-                "achievement": "",
+                "achievement": "Peer-Reviewed Publication",
                 "dates": "Jun. 2023 -- Jan. 2024",
                 "bullets": [
                     "Authored and published peer-reviewed research paper: \"An Analysis and Discussion of the Various Signal Acquisition Techniques Used in Speech Decoding Technology.\" in Curieux Academic Journal, Issue 46",
@@ -272,6 +272,32 @@ class MasterResumeParser:
     def get_master_content(self) -> Dict[str, Any]:
         """Return the complete master resume content."""
         return self.master_content
+
+    def load_from_parsed_latex(self, parsed_structure: Dict[str, Any]) -> None:
+        """
+        Load resume content from parsed LaTeX structure.
+
+        This allows dynamic loading from user-uploaded LaTeX files
+        instead of using only the hardcoded content.
+
+        Args:
+            parsed_structure: Parsed LaTeX resume structure from LaTeXParser
+        """
+        logger.info("Loading content from parsed LaTeX structure")
+
+        # Update master_content with parsed data
+        self.master_content = {
+            "personal_info": parsed_structure.get("personal_info", {}),
+            "objective": parsed_structure.get("objective", ""),
+            "technical_skills": parsed_structure.get("technical_skills", {}),
+            "featured_projects": parsed_structure.get("featured_projects", []),
+            "work_experience": parsed_structure.get("work_experience", []),
+            "additional_projects": parsed_structure.get("additional_projects", []),
+            "education": parsed_structure.get("education", [])
+        }
+
+        logger.info(f"Loaded resume with {len(self.master_content.get('featured_projects', []))} featured projects, "
+                   f"{len(self.master_content.get('work_experience', []))} work experiences")
 
     def optimize_for_job(self, job_data: Dict[str, Any], keyword_mappings: Dict[str, str]) -> Dict[str, Any]:
         """

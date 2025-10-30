@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Editor - Visual Editing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #e8e8e8;
+            overflow: hidden;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 60px;
+        }
+
+        .toolbar button {
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+            transition: all 0.2s;
+        }
+
+        .toolbar button:hover:not(:disabled) {
+            background: #f5f5f5;
+            border-color: #999;
+        }
+
+        .toolbar button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .toolbar button.primary {
+            background: #1a73e8;
+            color: white;
+            border-color: #1a73e8;
+        }
+
+        .toolbar button.primary:hover:not(:disabled) {
+            background: #1557b0;
+        }
+
+        .toolbar .separator {
+            width: 1px;
+            height: 24px;
+            background: #ddd;
+        }
+
+        .toolbar .title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+            margin-left: 8px;
+        }
+
+        .toolbar .spacer {
+            flex: 1;
+        }
+
+        .toolbar .status {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* Main container */
+        .editor-container {
+            display: flex;
+            height: calc(100vh - 60px);
+            margin-top: 60px;
+        }
+
+        /* Split panes */
+        .pane {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: #e8e8e8;
+            padding: 40px 20px;
+        }
+
+        .pane-header {
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .pane-content {
+            max-width: 8.5in;
+            margin: 0 auto;
+        }
+
+        /* Resume iframe styling */
+        .resume-frame {
+            border: none;
+            width: 100%;
+            min-height: 11in;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        /* Divider */
+        .divider {
+            width: 2px;
+            background: #ccc;
+            flex-shrink: 0;
+        }
+
+        /* Loading spinner */
+        .loading {
+            text-align: center;
+            padding: 100px 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1a73e8;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar styling */
+        .pane::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .pane::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .pane::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 5px;
+        }
+
+        .pane::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <button onclick="goBack()">← Back</button>
+        <div class="separator"></div>
+        <span class="title">Resume Editor</span>
+        <div class="spacer"></div>
+        <span class="status" id="status">Ready to edit</span>
+        <div class="separator"></div>
+        <button onclick="downloadPDF()" class="primary" id="downloadBtn">📥 Download PDF</button>
+    </div>
+
+    <!-- Editor Container -->
+    <div class="editor-container">
+        <!-- Original Resume -->
+        <div class="pane" id="originalPane">
+            <div class="pane-header">📄 Original Resume (Read-Only)</div>
+            <div class="pane-content">
+                <div class="loading" id="originalLoading">
+                    <div class="spinner"></div>
+                    <p>Loading original resume...</p>
+                </div>
+                <iframe id="originalFrame" class="resume-frame" style="display: none;"></iframe>
+            </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="divider"></div>
+
+        <!-- Tailored Resume (Editable) -->
+        <div class="pane" id="tailoredPane">
+            <div class="pane-header">✏️ Tailored Resume (Click to Edit)</div>
+            <div class="pane-content">
+                <div class="loading" id="tailoredLoading">
+                    <div class="spinner"></div>
+                    <p>Loading tailored resume...</p>
+                </div>
+                <iframe id="tailoredFrame" class="resume-frame" style="display: none;"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let originalHTML = '';
+        let tailoredHTML = '';
+        let jobData = {};
+
+        // Load resume data on page load
+        window.addEventListener('DOMContentLoaded', loadResumeData);
+
+        async function loadResumeData() {
+            try {
+                // Get data from localStorage (passed from index.html)
+                const editorData = localStorage.getItem('latexResumeData');
+
+                if (!editorData) {
+                    alert('No resume data found. Please go back and generate a resume first.');
+                    goBack();
+                    return;
+                }
+
+                const data = JSON.parse(editorData);
+                jobData = {
+                    company: data.company,
+                    job_title: data.job_title,
+                    job_description: data.job_description
+                };
+
+                // Call backend to get HTML versions
+                const response = await fetch('/resume/get-resume-html', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        job_data: jobData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    originalHTML = result.original_html;
+                    tailoredHTML = result.tailored_html;
+
+                    // Load into iframes
+                    loadOriginalResume();
+                    loadTailoredResume();
+                } else {
+                    alert('Failed to load resume: ' + (result.error || 'Unknown error'));
+                    goBack();
+                }
+
+            } catch (error) {
+                console.error('Error loading resume data:', error);
+                alert('Error loading resume data: ' + error.message);
+                goBack();
+            }
+        }
+
+        function loadOriginalResume() {
+            const iframe = document.getElementById('originalFrame');
+            const loading = document.getElementById('originalLoading');
+
+            // Write HTML to iframe
+            iframe.srcdoc = originalHTML;
+
+            iframe.onload = function() {
+                loading.style.display = 'none';
+                iframe.style.display = 'block';
+            };
+        }
+
+        function loadTailoredResume() {
+            const iframe = document.getElementById('tailoredFrame');
+            const loading = document.getElementById('tailoredLoading');
+
+            // Write HTML to iframe
+            iframe.srcdoc = tailoredHTML;
+
+            iframe.onload = function() {
+                loading.style.display = 'none';
+                iframe.style.display = 'block';
+
+                // Enable editing
+                try {
+                    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                    const resumePage = iframeDoc.querySelector('.resume-page');
+
+                    if (resumePage) {
+                        resumePage.setAttribute('contenteditable', 'true');
+                        resumePage.setAttribute('spellcheck', 'true');
+
+                        // Track changes
+                        resumePage.addEventListener('input', handleResumeEdit);
+                    }
+                } catch (e) {
+                    console.error('Error enabling editing:', e);
+                }
+            };
+        }
+
+        function handleResumeEdit() {
+            document.getElementById('status').textContent = 'Edited (unsaved changes)';
+            document.getElementById('status').style.color = '#f57c00';
+        }
+
+        async function downloadPDF() {
+            const iframe = document.getElementById('tailoredFrame');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            const resumePage = iframeDoc.querySelector('.resume-page');
+
+            if (!resumePage) {
+                alert('Resume content not found');
+                return;
+            }
+
+            // Get edited HTML
+            const editedHTML = resumePage.innerHTML;
+
+            // Show loading
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('status').textContent = 'Generating PDF...';
+            document.getElementById('status').style.color = '#1a73e8';
+
+            try {
+                // Send to backend to convert to PDF
+                const response = await fetch('/resume/finalize-pdf', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        edited_html: editedHTML,
+                        job_data: jobData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Download PDF
+                    window.location.href = result.pdf_url;
+
+                    document.getElementById('status').textContent = 'PDF downloaded!';
+                    document.getElementById('status').style.color = '#2e7d32';
+
+                    // Also download LaTeX source if available
+                    if (result.latex_url) {
+                        setTimeout(() => {
+                            window.location.href = result.latex_url;
+                        }, 1000);
+                    }
+                } else {
+                    console.error('PDF generation failed:', result.error);
+                    console.error('Full response:', result);
+                    console.error('Job data:', jobData);
+                    alert('Failed to generate PDF: ' + (result.error || 'Unknown error'));
+                    document.getElementById('status').textContent = 'Error generating PDF';
+                    document.getElementById('status').style.color = '#d32f2f';
+                }
+
+            } catch (error) {
+                console.error('Error generating PDF:', error);
+                console.error('Error stack:', error.stack);
+                console.error('Job data being sent:', jobData);
+                console.error('Edited HTML length:', editedHTML ? editedHTML.length : 0);
+                alert('Error generating PDF: ' + error.message);
+                document.getElementById('status').textContent = 'Error';
+                document.getElementById('status').style.color = '#d32f2f';
+            } finally {
+                document.getElementById('downloadBtn').disabled = false;
+            }
+        }
+
+        function goBack() {
+            window.location.href = '/';
+        }
+
+        // Synchronized scrolling
+        const originalPane = document.getElementById('originalPane');
+        const tailoredPane = document.getElementById('tailoredPane');
+        let isScrolling = false;
+
+        originalPane.addEventListener('scroll', () => {
+            if (isScrolling) return;
+            isScrolling = true;
+            tailoredPane.scrollTop = originalPane.scrollTop;
+            setTimeout(() => isScrolling = false, 50);
+        });
+
+        tailoredPane.addEventListener('scroll', () => {
+            if (isScrolling) return;
+            isScrolling = true;
+            originalPane.scrollTop = tailoredPane.scrollTop;
+            setTimeout(() => isScrolling = false, 50);
+        });
+    </script>
+</body>
+</html>
