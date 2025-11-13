@@ -1083,16 +1083,59 @@ async def finalize_pdf(request: Dict[str, Any]):
                 "error": "No edited content provided"
             }
 
-        # Parse HTML to extract text content
-        # For now, we'll use the master content structure and just update text
-        # This is a simplified approach - full HTML parsing could be added later
-
+        # Parse HTML to extract text content and update master content
         master_parser = MasterResumeParser()
         content = master_parser.get_master_content()
 
-        # TODO: Parse edited_html and update content structure
-        # For MVP, we'll use the master content as-is
-        # Future enhancement: Parse HTML and extract edited text
+        # Parse the edited HTML and update content structure
+        soup = BeautifulSoup(edited_html, 'html.parser')
+
+        # Update objective if present
+        objective_elem = soup.find('div', class_='section', string=lambda t: t and 'OBJECTIVE' in t)
+        if objective_elem:
+            objective_text = objective_elem.find_next('p')
+            if objective_text:
+                content['objective'] = objective_text.get_text().strip()
+
+        # Update featured projects
+        featured_section = soup.find('h2', string='FEATURED PROJECTS')
+        if featured_section:
+            projects = featured_section.find_next_siblings('div', class_='project')
+            for i, project_div in enumerate(projects):
+                if i < len(content.get('featured_projects', [])):
+                    # Extract bullets
+                    bullets = []
+                    bullet_items = project_div.find_all('li')
+                    for bullet in bullet_items:
+                        bullets.append(bullet.get_text().strip())
+                    if bullets:
+                        content['featured_projects'][i]['bullets'] = bullets
+
+        # Update additional projects
+        additional_section = soup.find('h2', string='ADDITIONAL PROJECTS')
+        if additional_section:
+            projects = additional_section.find_next_siblings('div', class_='project')
+            for i, project_div in enumerate(projects):
+                if i < len(content.get('additional_projects', [])):
+                    bullets = []
+                    bullet_items = project_div.find_all('li')
+                    for bullet in bullet_items:
+                        bullets.append(bullet.get_text().strip())
+                    if bullets:
+                        content['additional_projects'][i]['bullets'] = bullets
+
+        # Update work experience
+        work_section = soup.find('h2', string='WORK EXPERIENCE')
+        if work_section:
+            experiences = work_section.find_next_siblings('div', class_='project')
+            for i, exp_div in enumerate(experiences):
+                if i < len(content.get('work_experience', [])):
+                    bullets = []
+                    bullet_items = exp_div.find_all('li')
+                    for bullet in bullet_items:
+                        bullets.append(bullet.get_text().strip())
+                    if bullets:
+                        content['work_experience'][i]['bullets'] = bullets
 
         # Compile to PDF
         latex_compiler = LaTeXCompiler()

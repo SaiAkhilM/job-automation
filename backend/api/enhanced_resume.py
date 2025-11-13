@@ -556,12 +556,55 @@ def _generate_smart_recommendations(analysis_results: Dict[str, Any]) -> Dict[st
     return recommendations
 
 def _load_master_resume() -> str:
-    """Load master resume content (placeholder)."""
-    # This would load from the uploaded master resume file
-    return """
-    Sample resume content that would be loaded from the user's master resume file.
-    This includes skills, experience, education, and projects.
-    """
+    """Load master resume content from the master resume parser."""
+    try:
+        if not master_parser:
+            logger.warning("Master parser not available, using fallback content")
+            return "Sample resume content for fallback purposes."
+
+        # Get structured content from master parser
+        master_content = master_parser.get_master_content()
+
+        # Convert structured content to text for similarity calculation
+        text_parts = []
+
+        # Add objective
+        if "objective" in master_content:
+            text_parts.append(master_content["objective"])
+
+        # Add technical skills
+        if "technical_skills" in master_content:
+            for skill_category, skills in master_content["technical_skills"].items():
+                text_parts.append(skills)
+
+        # Add featured projects
+        if "featured_projects" in master_content:
+            for project in master_content["featured_projects"]:
+                text_parts.append(f"{project.get('title', '')} - {project.get('subtitle', '')}")
+                text_parts.extend(project.get("bullets", []))
+
+        # Add work experience
+        if "work_experience" in master_content:
+            for exp in master_content["work_experience"]:
+                text_parts.append(f"{exp.get('title', '')} at {exp.get('company', '')}")
+                text_parts.extend(exp.get("bullets", []))
+
+        # Add additional projects
+        if "additional_projects" in master_content:
+            for project in master_content["additional_projects"]:
+                text_parts.append(f"{project.get('title', '')} - {project.get('subtitle', '')}")
+                text_parts.extend(project.get("bullets", []))
+
+        # Add education
+        if "education" in master_content:
+            for edu in master_content["education"]:
+                text_parts.append(f"{edu.get('degree', '')} from {edu.get('institution', '')}")
+
+        return " ".join(text_parts)
+
+    except Exception as e:
+        logger.error(f"Failed to load master resume: {e}")
+        return "Error loading master resume content."
 
 def _create_enhanced_resume_data(
     personal_info: Dict[str, str],
@@ -584,12 +627,38 @@ def _create_enhanced_resume_data(
     # Apply AI optimizations
     if optimization_results.get("success"):
         # Parse optimization suggestions and apply them
-        pass
+        suggestions = optimization_results.get("optimization_suggestions", "")
+
+        # Extract keywords to emphasize
+        keywords = optimization_results.get("keywords_to_emphasize", [])
+        if keywords:
+            base_resume_data["skills"].extend(keywords)
+
+        # Update summary with job-specific language
+        job_title = job_data.get("job_title", "")
+        company_name = job_data.get("company", "")
+        if job_title and company_name:
+            base_resume_data["summary"] = f"Experienced professional seeking {job_title} position at {company_name}. {suggestions[:200]}..."
+
+        # Store full optimization suggestions for reference
+        base_resume_data["optimization_notes"] = suggestions
 
     # Apply company-specific insights
     if company_research:
         # Incorporate company culture and values
-        pass
+        culture = company_research.get("company_culture", {})
+        tech_stack = company_research.get("tech_stack", [])
+
+        # Add relevant tech stack to skills if available
+        if tech_stack:
+            base_resume_data["skills"].extend(tech_stack[:5])  # Add top 5 technologies
+
+        # Store company insights for reference
+        base_resume_data["company_insights"] = {
+            "culture": culture,
+            "tech_stack": tech_stack,
+            "research_summary": company_research.get("summary", "")
+        }
 
     return base_resume_data
 

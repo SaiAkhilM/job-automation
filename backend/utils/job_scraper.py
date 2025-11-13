@@ -313,7 +313,8 @@ class JobScraper:
         if "/jobs/" in url:
             try:
                 job_id = url.split("/jobs/")[-1].split("/")[0]
-            except:
+            except (IndexError, AttributeError, TypeError):
+                # Handle cases where URL structure is unexpected
                 pass
 
         return {
