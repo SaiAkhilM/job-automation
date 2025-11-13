@@ -774,6 +774,37 @@ Focus on:
                             optimized_sections["skills"][i] = enhancement["enhancement"]
                             break
 
+            # Apply accomplishment reframes (Phase 2.75.3)
+            # Reframe responsibilities → accomplishments (NO new metrics)
+            accomplishment_reframes = ai_optimizations.get("accomplishment_reframes", [])
+            for section_name, section_content in optimized_sections.items():
+                if section_name in ["experience", "featured_projects", "additional_projects", "work_experience"] and isinstance(section_content, list):
+                    for item in section_content:
+                        if "bullets" in item:
+                            for i, bullet in enumerate(item["bullets"]):
+                                for reframe in accomplishment_reframes:
+                                    responsibility_text = reframe.get("responsibility", "")
+                                    if responsibility_text and responsibility_text.lower() in bullet.lower():
+                                        # Replace responsibility-focused bullet with accomplishment-focused version
+                                        item["bullets"][i] = reframe["accomplishment"]
+                                        logger.info(f"Reframed: '{responsibility_text[:50]}...' → accomplishment")
+                                        break
+
+            # Apply action verb upgrades (use verbs from job posting)
+            action_verb_upgrades = ai_optimizations.get("action_verb_upgrades", [])
+            for section_name, section_content in optimized_sections.items():
+                if section_name in ["experience", "featured_projects", "additional_projects", "work_experience"] and isinstance(section_content, list):
+                    for item in section_content:
+                        if "bullets" in item:
+                            for i, bullet in enumerate(item["bullets"]):
+                                for upgrade in action_verb_upgrades:
+                                    weak_verb = upgrade.get("weak_verb", "")
+                                    strong_verb = upgrade.get("strong_verb", "")
+                                    if weak_verb and strong_verb and weak_verb.lower() in bullet.lower():
+                                        # Replace with action verb from job posting
+                                        item["bullets"][i] = bullet.replace(weak_verb, strong_verb, 1)
+                                        break
+
             return optimized_sections
 
         except Exception as e:
