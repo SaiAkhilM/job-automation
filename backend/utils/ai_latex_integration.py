@@ -90,13 +90,15 @@ class AILaTeXIntegration:
                 optimized_content
             )
 
-            # Step 5.5: Reorder sections by relevance (CRITICAL for job matching)
-            # Featured Projects → Additional Projects → Work Experience
-            # Each section ordered by relevance score
+            # Step 5.5: Reorder sections by relevance AND apply one-page limit
+            # CRITICAL: Resume MUST fit on one page
+            # Selects top 3 featured + top 3 additional + top 2-3 experience (~8-9 items)
+            # All selected items are ordered by relevance score
             job_requirements = ai_tailoring_result.get("job_requirements", {})
             reordered_content = self.best_practices.reorder_sections_by_relevance(
                 final_content,
-                job_requirements
+                job_requirements,
+                one_page_limit=True  # ONE PAGE REQUIREMENT - only best matches
             )
 
             # Step 6: Compile to LaTeX and PDF

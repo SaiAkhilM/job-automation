@@ -496,17 +496,22 @@ class ResumeBestPractices:
     def reorder_sections_by_relevance(
         self,
         master_content: Dict[str, Any],
-        job_requirements: Dict[str, Any]
+        job_requirements: Dict[str, Any],
+        one_page_limit: bool = True
     ) -> Dict[str, Any]:
         """
         Reorder resume sections by relevance to job description.
 
-        CRITICAL 3-Section Structure:
-        1. Featured Projects (5) - Most relevant first
-        2. Additional Projects (7) - All more relevant than work experience
-        3. Work Experience (5) - Least relevant, ordered by relevance
+        CRITICAL: Resume MUST fit on one page while maintaining original formatting.
+        Selects the best matching experiences/projects for the job.
 
-        Returns reordered content preserving all items, just in new order.
+        One-Page Structure (when one_page_limit=True):
+        - Featured Projects: Top 3 most relevant
+        - Additional Projects: Top 3 most relevant
+        - Work Experience: Top 2-3 most relevant
+        Total: ~8-9 items to ensure one page fit
+
+        Returns reordered and filtered content with best matches only.
         """
         reordered_content = master_content.copy()
 
@@ -526,22 +531,44 @@ class ResumeBestPractices:
             experience_scores = [(exp, self.calculate_relevance_score(exp, job_requirements))
                                for exp in work_experience]
 
-            # Reorder Featured Projects (most relevant first)
+            # Sort all items by relevance
             featured_sorted = sorted(featured_scores, key=lambda x: x[1], reverse=True)
-            reordered_content["featured_projects"] = [item[0] for item in featured_sorted]
-
-            # Reorder Additional Projects (by relevance)
             additional_sorted = sorted(additional_scores, key=lambda x: x[1], reverse=True)
-            reordered_content["additional_projects"] = [item[0] for item in additional_sorted]
-
-            # Reorder Work Experience (by relevance)
             experience_sorted = sorted(experience_scores, key=lambda x: x[1], reverse=True)
-            reordered_content["work_experience"] = [item[0] for item in experience_sorted]
 
-            # Log scoring for debugging
-            logger.info(f"Featured Projects scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in featured_sorted[:3]]}")
-            logger.info(f"Additional Projects scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in additional_sorted[:3]]}")
-            logger.info(f"Work Experience scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in experience_sorted[:3]]}")
+            if one_page_limit:
+                # ONE PAGE FILTERING - Select best matches only
+                # Target: 8-9 total items to ensure one page fit with formatting
+
+                logger.info("APPLYING ONE-PAGE LIMIT - Selecting best matching items only")
+
+                # Select top items based on relevance
+                top_featured = featured_sorted[:3]  # Top 3 featured projects
+                top_additional = additional_sorted[:3]  # Top 3 additional projects
+                top_experience = experience_sorted[:2]  # Top 2 work experiences
+
+                # If work experience has very high scores, include 3rd item
+                if len(experience_sorted) >= 3 and experience_sorted[2][1] > 50:
+                    top_experience = experience_sorted[:3]
+
+                reordered_content["featured_projects"] = [item[0] for item in top_featured]
+                reordered_content["additional_projects"] = [item[0] for item in top_additional]
+                reordered_content["work_experience"] = [item[0] for item in top_experience]
+
+                # Log what was selected
+                logger.info(f"ONE PAGE: Selected {len(top_featured)} featured, {len(top_additional)} additional, {len(top_experience)} experience")
+                logger.info(f"Featured Projects (top 3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_featured]}")
+                logger.info(f"Additional Projects (top 3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_additional]}")
+                logger.info(f"Work Experience (top 2-3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_experience]}")
+            else:
+                # Keep all items, just reordered
+                reordered_content["featured_projects"] = [item[0] for item in featured_sorted]
+                reordered_content["additional_projects"] = [item[0] for item in additional_sorted]
+                reordered_content["work_experience"] = [item[0] for item in experience_sorted]
+
+                logger.info(f"Featured Projects scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in featured_sorted[:3]]}")
+                logger.info(f"Additional Projects scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in additional_sorted[:3]]}")
+                logger.info(f"Work Experience scores: {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in experience_sorted[:3]]}")
 
             return reordered_content
 
