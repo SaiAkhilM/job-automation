@@ -102,7 +102,7 @@ class MasterResumeParser:
             {
                 "title": "Published Research",
                 "subtitle": "Neuroengineering Literature Review",
-                "achievement": "Peer-Reviewed Publication",
+                "achievement": "",  # No achievement - matches LaTeX template
                 "dates": "Jun. 2023 -- Jan. 2024",
                 "bullets": [
                     "Authored and published peer-reviewed research paper: \"An Analysis and Discussion of the Various Signal Acquisition Techniques Used in Speech Decoding Technology.\" in Curieux Academic Journal, Issue 46",

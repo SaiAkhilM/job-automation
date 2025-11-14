@@ -371,28 +371,45 @@ Focus on maintaining authenticity while maximizing relevance to the job requirem
                         "content": [
                             {
                                 "type": "text",
-                                "text": """Please analyze this job posting screenshot and extract the following information in JSON format:
+                                "text": """CRITICAL: Extract EVERY SINGLE PIECE OF TEXT from this job posting screenshot. This is extremely important for job application success.
+
+Analyze this job posting screenshot and extract ALL information in JSON format:
 
 {
   "company": "Company name",
   "job_title": "Job title/position",
-  "job_description": "Full job description text",
+  "job_description": "COMPLETE job description - include EVERY paragraph, EVERY sentence, EVERY bullet point visible in the screenshot. Do NOT summarize or shorten. Extract word-for-word.",
   "location": "Job location",
   "salary": "Salary range if mentioned",
   "employment_type": "Full-time/Part-time/Contract etc.",
   "requirements": [
-    "List of key requirements and qualifications"
+    "Extract EVERY SINGLE requirement, qualification, and desired skill mentioned - include ALL bullet points and details"
   ],
   "skills": [
-    "List of required technical skills"
+    "Extract EVERY technical skill, tool, technology, programming language, or competency mentioned anywhere in the posting"
   ],
   "experience_level": "Entry/Mid/Senior level",
   "benefits": [
-    "List of benefits if mentioned"
+    "List ALL benefits mentioned"
+  ],
+  "responsibilities": [
+    "Extract ALL job responsibilities and duties mentioned"
+  ],
+  "preferred_qualifications": [
+    "Extract ALL preferred/nice-to-have qualifications if mentioned separately"
   ]
 }
 
-Please be thorough and extract all visible text. If any field is not visible or mentioned, use null or an empty array as appropriate. Focus on getting the company name, job title, and job description as accurately as possible."""
+INSTRUCTIONS:
+1. Extract COMPLETE, VERBATIM text - do NOT summarize, paraphrase, or shorten
+2. Include EVERY paragraph from the job description
+3. Extract EVERY skill mentioned (technical, soft skills, tools, technologies)
+4. Extract EVERY requirement (required AND preferred)
+5. If information spans multiple sections, combine it all
+6. Better to include too much than too little - completeness is critical
+7. Read the ENTIRE screenshot carefully - text at the top, middle, bottom, and sides
+
+If any field is not visible, use null or empty array. Focus on COMPLETENESS over brevity."""
                             },
                             {
                                 "type": "image_url",
@@ -403,7 +420,7 @@ Please be thorough and extract all visible text. If any field is not visible or 
                         ]
                     }
                 ],
-                max_tokens=4096
+                max_tokens=8000  # Increased for complete extraction
             )
 
             # Parse the JSON response
@@ -435,6 +452,8 @@ Please be thorough and extract all visible text. If any field is not visible or 
                     "skills": job_data.get('skills', []),
                     "experience_level": job_data.get('experience_level', ''),
                     "benefits": job_data.get('benefits', []),
+                    "responsibilities": job_data.get('responsibilities', []),
+                    "preferred_qualifications": job_data.get('preferred_qualifications', []),
                     "formatted_json": job_data,
                     "raw_response": response_text
                 }
@@ -497,16 +516,30 @@ Please be thorough and extract all visible text. If any field is not visible or 
                 ai_optimizations
             )
 
-            # Generate optimization report
+            # CRITICAL: Apply one-page filtering to select only best matches
+            # Log counts before filtering
+            logger.info(f"BEFORE ONE-PAGE FILTERING: {len(final_sections.get('featured_projects', []))} featured, {len(final_sections.get('additional_projects', []))} additional, {len(final_sections.get('work_experience', []))} work exp")
+
+            # Filter to top 2 featured + 2 additional + 3 work experience (7 items total)
+            filtered_sections = best_practices.reorder_sections_by_relevance(
+                final_sections,
+                job_requirements,
+                one_page_limit=True  # Apply strict one-page limit
+            )
+
+            # Log counts after filtering
+            logger.info(f"AFTER ONE-PAGE FILTERING: {len(filtered_sections.get('featured_projects', []))} featured, {len(filtered_sections.get('additional_projects', []))} additional, {len(filtered_sections.get('work_experience', []))} work exp")
+
+            # Generate optimization report using filtered sections
             optimization_report = best_practices.generate_optimization_report(
                 resume_sections,
-                final_sections,
+                filtered_sections,
                 job_requirements
             )
 
             return {
                 "success": True,
-                "tailored_sections": final_sections,
+                "tailored_sections": filtered_sections,  # Return filtered sections
                 "job_requirements": job_requirements,
                 "ai_optimizations": ai_optimizations,
                 "optimization_report": optimization_report,

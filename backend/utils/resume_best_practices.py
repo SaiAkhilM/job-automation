@@ -538,18 +538,18 @@ class ResumeBestPractices:
 
             if one_page_limit:
                 # ONE PAGE FILTERING - Select best matches only
-                # Target: 8-9 total items to ensure one page fit with formatting
+                # CRITICAL: More aggressive filtering to guarantee one page
+                # Target: 6-7 total items maximum for strict one page fit
 
                 logger.info("APPLYING ONE-PAGE LIMIT - Selecting best matching items only")
 
-                # Select top items based on relevance
-                top_featured = featured_sorted[:3]  # Top 3 featured projects
-                top_additional = additional_sorted[:3]  # Top 3 additional projects
-                top_experience = experience_sorted[:2]  # Top 2 work experiences
+                # More aggressive filtering - fewer items to ensure one page
+                top_featured = featured_sorted[:2]  # Top 2 featured projects (reduced from 3)
+                top_additional = additional_sorted[:2]  # Top 2 additional projects (reduced from 3)
+                top_experience = experience_sorted[:3]  # Top 3 work experiences (most important)
 
-                # If work experience has very high scores, include 3rd item
-                if len(experience_sorted) >= 3 and experience_sorted[2][1] > 50:
-                    top_experience = experience_sorted[:3]
+                # Even more aggressive - prioritize work experience over projects if resume is long
+                # Total target: 7 items (2 featured + 2 additional + 3 experience)
 
                 reordered_content["featured_projects"] = [item[0] for item in top_featured]
                 reordered_content["additional_projects"] = [item[0] for item in top_additional]
@@ -557,9 +557,9 @@ class ResumeBestPractices:
 
                 # Log what was selected
                 logger.info(f"ONE PAGE: Selected {len(top_featured)} featured, {len(top_additional)} additional, {len(top_experience)} experience")
-                logger.info(f"Featured Projects (top 3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_featured]}")
-                logger.info(f"Additional Projects (top 3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_additional]}")
-                logger.info(f"Work Experience (top 2-3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_experience]}")
+                logger.info(f"Featured Projects (top 2): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_featured]}")
+                logger.info(f"Additional Projects (top 2): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_additional]}")
+                logger.info(f"Work Experience (top 3): {[f'{item[0].get('title', 'Unknown')}: {item[1]:.1f}' for item in top_experience]}")
             else:
                 # Keep all items, just reordered
                 reordered_content["featured_projects"] = [item[0] for item in featured_sorted]

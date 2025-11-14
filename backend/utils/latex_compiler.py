@@ -93,6 +93,9 @@ class LaTeXCompiler:
 
     def _populate_template(self, template: str, content: Dict[str, Any]) -> str:
         """Populate the LaTeX template with optimized content."""
+        # Log what we're populating
+        logger.info(f"POPULATING TEMPLATE: {len(content.get('featured_projects', []))} featured, {len(content.get('additional_projects', []))} additional, {len(content.get('work_experience', []))} work exp")
+
         populated = template
 
         # Replace personal information (flexible for dynamic content)

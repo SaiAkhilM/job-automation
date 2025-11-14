@@ -88,21 +88,25 @@ python backend/tests/test_job_discovery.py
 
 ### 🎯 Core Capabilities
 - 📸 **Screenshot-Based Job Parsing**: Upload ANY job posting screenshot (LinkedIn, Indeed, Glassdoor, etc.)
-- 🤖 **OpenAI Vision API**: GPT-4o extracts company, title, requirements, skills automatically
+- 🤖 **OpenAI Vision API**: GPT-4o extracts company, title, requirements, skills automatically with complete text capture
 - ✏️ **Editable Job Preview**: Review and modify all extracted data before tailoring
 - 🧠 **AI Resume Tailoring Engine**: Two-layer optimization system:
   - **Best Practices Engine**: Action verbs, quantified achievements, ATS keywords
   - **AI Enhancement Layer**: GPT-4o generates specific improvements
+  - **🆕 One-Page Filtering**: Intelligently selects top 7 items (2 featured + 2 additional + 3 work exp) based on job relevance
 - 📝 **Visual Editor**: Before/after comparison with free-text editing
 - 📄 **LaTeX Compilation**: Professional PDF generation via online API (zero dependencies!)
 - 💾 **Dual Downloads**: Get both .tex source and compiled PDF
 
 ### 🔥 Technical Excellence
-- **Structure Preservation**: NEVER removes experiences - only enhances descriptions
+- **🆕 Smart Filtering**: Automatically selects most relevant experiences for one-page resumes
+- **Enhanced Screenshot Extraction**: Captures ALL text from job postings (up to 8000 tokens)
+- **Structure Preservation**: Intelligently filters experiences while maintaining professional formatting
 - **Online LaTeX API**: Uses latexonline.cc with triple fallback (Online → Local → ReportLab)
 - **Full User Control**: Edit any text at any step of the workflow
 - **ATS Optimized**: Keyword matching + proven best practices
 - **Zero Setup**: No LaTeX installation required
+- **LaTeX Upload Support**: Upload .tex files directly for master resume
 
 ## 🚀 Complete Workflow
 
@@ -127,11 +131,37 @@ python backend/tests/test_job_discovery.py
 - Any job site screenshot!
 
 ### 🎨 AI Optimizations Applied
+- **🆕 Relevance-Based Filtering**: Calculates relevance scores to select best-matching experiences
+- **🆕 One-Page Optimization**: Ensures resume fits on single page with top 7 items
 - **Action Verb Enhancement**: 10 categories (leadership, development, analysis, etc.)
 - **Quantified Achievements**: Metrics and impact highlighting
 - **ATS Keyword Optimization**: Job-specific technical terms
 - **Skills Prioritization**: Relevant skills first
 - **Bullet Improvements**: Stronger, more impactful descriptions
+- **Complete Job Data Extraction**: Enhanced prompts capture every detail from screenshots
+
+## 🆕 Recent Major Updates
+
+### One-Page Resume Filtering System (Latest)
+**What's New:**
+- ✅ **Intelligent Filtering**: Automatically selects top 7 most relevant items from master resume
+- ✅ **Filtering Distribution**: 2 featured projects + 2 additional projects + 3 work experiences
+- ✅ **Enhanced Screenshot Extraction**: Increased to 8000 tokens to capture complete job descriptions
+- ✅ **Visual Editor Integration**: Filtering now works in both preview and visual editor
+- ✅ **Data Structure Fixes**: Resolved issues causing filtered data to be lost
+- ✅ **LaTeX Upload Support**: Upload .tex files directly alongside PDFs
+- ✅ **Formatting Fixes**: Corrected Published Research and other project displays
+
+**Technical Improvements:**
+- `enhanced_llm_service.py`: Added one-page filtering to core tailoring method
+- `resume.py`: Fixed data structure preservation in `/get-resume-html` endpoint
+- `master_resume_parser.py`: Corrected hardcoded resume formatting
+- `resume_best_practices.py`: More aggressive filtering (2+2+3 instead of 3+3+4)
+- Enhanced logging throughout for better debugging
+
+**Known Issues Being Addressed:**
+- Relevance scoring needs improvement for better experience selection
+- PDF download endpoint needs filtering integration
 
 ## 🛠️ Development
 

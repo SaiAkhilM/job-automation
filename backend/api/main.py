@@ -118,6 +118,15 @@ async def editor():
     except FileNotFoundError:
         return HTMLResponse(content="<h1>Editor not found</h1>", status_code=404)
 
+@app.get("/visual-editor.html", response_class=HTMLResponse)
+async def visual_editor():
+    """Serve the visual editor HTML interface."""
+    try:
+        with open("../frontend/visual-editor.html", "r") as f:
+            return HTMLResponse(content=f.read(), status_code=200)
+    except FileNotFoundError:
+        return HTMLResponse(content="<h1>Visual Editor not found</h1>", status_code=404)
+
 @app.get("/api")
 async def api_status():
     """API health check endpoint."""

@@ -1,0 +1,303 @@
+%-------------------------
+% Resume in Latex
+% Author : Sai Akhil Madurakavi
+% License : MIT
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\input{glyphtounicode}
+
+
+%----------FONT OPTIONS----------
+% sans-serif
+% \usepackage[sfdefault]{FiraSans}
+% \usepackage[sfdefault]{roboto}
+% \usepackage[sfdefault]{noto-sans}
+% \usepackage[default]{sourcesanspro}
+
+% serif
+% \usepackage{CormorantGaramond}
+% \usepackage{charter}
+
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generate pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    \textbf{\Huge \scshape Sai Akhil Madurakavi} \\ \vspace{16pt}
+    California $|$ 669-272-4954 $|$ \href{mailto:akhisai2526@gmail.com}{\underline{akhisai2526@gmail.com}} $|$ 
+    \href{https://saimadu.com}{\underline{saimadu.com}} $|$ 
+    \href{https://linkedin.com/in/sai-akhil-madurakavi}{\underline{linkedin.com/in/sai-akhil-madurakavi}}
+\end{center}
+
+%-----------OBJECTIVE-----------
+\section{Objective}
+Y Combinator hackathon winner and published neuroengineering researcher with extensive startup and project experience, now seeking to transition from building products from scratch to contributing technical expertise within a professional engineering team. Eager to apply hardware, AI, and electrical engineering skills across all aspects of impactful projects, with particular interest in AI wearables and neuroengineering applications.
+
+%-----------TECHNICAL SKILLS-----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={$\bullet$}]
+    \small{
+     \item \textbf{Hardware \& Embedded Systems}{: ESP32-C3 \& Arduino Development $\bullet$ IMU/Gas/Ultrasonic/Biometric Sensors $\bullet$ Bluetooth Low Energy (BLE) $\bullet$ IoT Systems $\bullet$ Circuit Design $\bullet$ PCB Soldering $\bullet$ Wearable Electronics $\bullet$ Power Management}
+     \vspace{1pt}
+     \item \textbf{Software Development}{: Agentic Coding (ClaudeCode, Cursor) $\bullet$ Python $\bullet$ C/C++ $\bullet$ JavaScript $\bullet$ React Native $\bullet$ RISC-V Assembly $\bullet$ Git $\bullet$ Web APIs (Bluetooth, Speech Synthesis) $\bullet$ Real-time Data Processing}
+     \vspace{1pt}
+     \item \textbf{AI \& Machine Learning}{: AI Agent Development $\bullet$ LLM Integration (Claude API, Anthropic) $\bullet$ Computer Vision $\bullet$ Machine Learning $\bullet$ MCP $\bullet$ RAG Systems $\bullet$ Prompt Engineering}
+     \vspace{1pt}
+     \item \textbf{Design \& Prototyping}{: CAD (Fusion 360, Onshape, Autodesk Inventor) $\bullet$ 3D Modeling $\bullet$ Mechanical Design $\bullet$ Rapid Prototyping $\bullet$ Manufacturing \& Machining}
+    }
+ \end{itemize}
+
+%-----------FEATURED PROJECTS-----------
+\section{Featured Projects}
+    \resumeSubHeadingListStart
+    
+      \resumeProjectHeading
+          {\textbf{FitForm Fitness} $|$ \emph{AI Fitness Form Tracking $|$ Winner @ YC AI Coding Agents Hackathon}}{Aug. 2025 -- Present}
+          \resumeItemListStart
+            \resumeItem{Selected as finalist from $\sim$100 teams. Won Best Use of Same.new track (1 of 6 awards at Y Combinator).}
+            \resumeItem{Built AI-powered personal trainer preventing sports injuries through real-time form correction in 8 hours using wearable IMU sensors, computer vision, and AI coaching agents.}
+            \resumeItem{System tracks body movement and delivers instant feedback for exercises from golf swings to deadlifts.}
+            \resumeItem{\textbf{Skills:} IMU Sensors $\bullet$ Computer Vision $\bullet$ AI Agent Development $\bullet$ Machine Learning $\bullet$ Real-time Data Processing $\bullet$ Agentic Coding}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{flAir} $|$ \emph{Founder \& CEO $|$ IoT Safety Product Ecosystem}}{Jul. 2025 -- Present}
+          \resumeItemListStart
+            \resumeItem{Developing comprehensive portable CO and deadly gas detector brand across multiple form factors including phone cases, AirTag-style trackers, jewelry, and wearables for ubiquitous air quality monitoring.}
+            \resumeItem{Engineering product line using ESP32-C3 microcontrollers with specialized gas sensors, rechargeable battery systems, and Bluetooth connectivity delivering real-time alerts and exposure tracking through companion mobile apps.}
+            \resumeItem{\textbf{Skills:} ESP32-C3 Development $\bullet$ Gas Sensors $\bullet$ Bluetooth Low Energy $\bullet$ IoT Systems $\bullet$ Circuit Design $\bullet$ Wearable Electronics $\bullet$ Power Management $\bullet$ CAD}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{Scrollogy} $|$ \emph{Founder \& CEO $|$ Educational Scrolling Platform}}{Jul. 2025 -- Present}
+          \resumeItemListStart
+            \resumeItem{Building educational platform transforming mindless social media scrolling into productive learning through AI-generated bite-sized video courses in addictive vertical format.}
+            \resumeItem{Developing automated content generation pipelines with React Native, channeling existing scrolling habits into comprehensive knowledge acquisition through gamified 15-30 second educational clips organized into bingeable course modules.}
+            \resumeItem{\textbf{Skills:} React Native $\bullet$ JavaScript $\bullet$ AI Agent Development $\bullet$ LLM Integration $\bullet$ Python $\bullet$ Agentic Coding}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{HoloGini} $|$ \emph{Physical AI Hologram Agent $|$ Overnight YC Agents Hackathon}}{Aug. 2025 -- Present}
+          \resumeItemListStart
+            \resumeItem{Developed AI hologram agent automating customer service for B2B clients using Tavus.io real-time avatar generation, Google Vision API, and Pepper's Ghost projection technology integrated through MCP server architecture.}
+            \resumeItem{Built full-stack prototype targeting retail, restaurant, and hospitality markets through hardware + SaaS deployment model, delivering 24/7 operational capability and significant labor cost reduction.}
+            \resumeItem{\textbf{Skills:} AI Agent Development $\bullet$ Computer Vision $\bullet$ MCP $\bullet$ Real-time Data Processing $\bullet$ Prompt Engineering}
+          \resumeItemListEnd 
+
+      \resumeProjectHeading
+          {\textbf{Published Research} $|$ \emph{Neuroengineering Literature Review}}{Jun. 2023 -- Jan. 2024}
+          \resumeItemListStart
+            \resumeItem{Authored and published peer-reviewed research paper: "An Analysis and Discussion of the Various Signal Acquisition Techniques Used in Speech Decoding Technology." in Curieux Academic Journal, Issue 46}
+            \resumeItem{Conducted comprehensive analysis of brain-computer interface methodologies for speech synthesis applications.}
+            \resumeItem{\textbf{Skills:} Machine Learning}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+
+    %-----------ADDITIONAL PROJECTS-----------
+\section{Additional Projects}
+    \resumeSubHeadingListStart
+
+      \resumeProjectHeading
+          {\textbf{Laundry Folding Machine Prototype} $|$ \emph{Automated Apparel Sorting System}}{Jun. 2023 -- Aug. 2023}
+          \resumeItemListStart
+            \resumeItem{Engineered laundry folding machine with automated folding for pants, shorts, t-shirts, and long-sleeved shirts, complete with sorting functionality to separate clothes into distinct piles.}
+            \resumeItem{Integrated servomotors, Arduino Uno, custom algorithms, and mechanical design demonstrating proficiency in mechatronics and control systems.}
+            \resumeItem{\textbf{Skills:} Arduino Development $\bullet$ CAD (Onshape) $\bullet$ Mechanical Design $\bullet$ PCB Soldering $\bullet$ C/C++ $\bullet$ Rapid Prototyping $\bullet$ Manufacturing \& Machining}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{Phone Case Wallet Prototype} $|$ \emph{Secure Mobile Accessory Prototype}}{Jan. 2024 -- Jun. 2024}
+          \resumeItemListStart
+            \resumeItem{Engineered phone case featuring fingerprint-activated solenoid locking mechanism for secure cash/card storage.}
+            \resumeItem{Demonstrated integration of biometric sensors, mechanical actuation, and Arduino programming using Onshape, Arduino Micro, and soldering.}
+            \resumeItem{\textbf{Skills:} Arduino Development $\bullet$ CAD (Onshape) $\bullet$ Biometric Sensors $\bullet$ PCB Soldering $\bullet$ Circuit Design $\bullet$ C/C++}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{Gesture Controlled Car Project} $|$ \emph{Wireless Motion Control System}}{Jun. 2022 -- Aug. 2022}
+          \resumeItemListStart
+            \resumeItem{Built glove-operated RC car using accelerometer-based gesture recognition.}
+            \resumeItem{Implemented Bluetooth communication between Arduino platforms for intuitive tilt-based directional control.}
+            \resumeItem{\textbf{Skills:} Arduino Development $\bullet$ Accelerometer Sensors $\bullet$ Bluetooth Low Energy $\bullet$ Circuit Design $\bullet$ PCB Soldering $\bullet$ C/C++}
+          \resumeItemListEnd
+    
+      \resumeProjectHeading
+          {\textbf{Drivessist} $|$ \emph{Real-Time Proximity Warning System $|$ SF AI Vibe Coding Hackathon}}{Sep 2025 -- Present}
+          \resumeItemListStart
+            \resumeItem{Developed real-time proximity warning system integrating ESP32-C3 microcontroller with ultrasonic sensors to broadcast distance data via Bluetooth Low Energy to web application.}
+            \resumeItem{Built intelligent voice coaching interface using Web Bluetooth API and browser Speech Synthesis to process sensor data streams and deliver instant audio safety alerts to drivers, achieving sub-100ms response times for collision prevention.}
+            \resumeItem{\textbf{Skills:} ESP32-C3 Development $\bullet$ Ultrasonic Sensors $\bullet$ Bluetooth Low Energy $\bullet$ Web APIs (Speech Synthesis) $\bullet$ JavaScript $\bullet$ Real-time Data Processing}
+          \resumeItemListEnd
+    
+      \resumeProjectHeading
+          {\textbf{ProtoBuddy} $|$ \emph{MCP - AI Agents Hackathon $|$ AI Hardware Engineering Assistant}}{Sep 2025 -- Present}
+          \resumeItemListStart
+            \resumeItem{Eliminated component compatibility guesswork by scraping datasheets and providing verified compatibility analysis for Arduino/Raspberry Pi projects, preventing hallucination issues common in generic AI models.}
+            \resumeItem{Designed using Claude API for intelligent conversation, Apify for dynamic PDF datasheet parsing, Redis for RAG-powered caching, and custom compatibility engine validating voltage levels, communication protocols, and power requirements with 95\% accuracy.}
+            \resumeItem{\textbf{Skills:} LLM Integration (Claude API) $\bullet$ MCP $\bullet$ RAG Systems $\bullet$ Prompt Engineering $\bullet$ Python $\bullet$ Real-time Data Processing}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{TailorApply} $|$ \emph{AI-Powered Job Application Automation Platform}}{Sep 2025 --  Present}
+          \resumeItemListStart
+            \resumeItem{Designed and implemented an AI workflow leveraging the OpenAI API to scrape job screenshots, extract relevant details, and intelligently reorder resume sections with targeted keywords—strictly preserving original formatting and all experience entries, while providing a LaTeX-powered PDF output pipeline.}
+                \resumeItem{Built core automation and editor workflow with ClaudeCode, enabling secure uploads, robust key management, and an interactive UI where users can edit or instantly revert any AI-generated resume changes for complete control.}
+            \resumeItem{\textbf{Skills:} Python $\bullet$ AI Agent Development $\bullet$ LLM Integration $\bullet$ Machine Learning $\bullet$ Prompt Engineering}
+          \resumeItemListEnd
+          
+      \resumeProjectHeading
+          {\textbf{Rotary Enterprise Leadership Conference} $|$ \emph{Chief Technical Officer $|$ Entrepreneurship Competition}}{Mar. 2023}
+          \resumeItemListStart
+            \resumeItem{Led technical development in 8-person team during 3-day shark tank competition.}
+            \resumeItem{Designed and presented business plan for mobile-integrated carbon monoxide detector, winning finalist position.}
+          \resumeItemListEnd
+          
+    \resumeSubHeadingListEnd
+
+
+%-----------WORK EXPERIENCE-----------
+\section{Work Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {Entrepreneur}{Jul. 2025 -- Present}
+      {Entrepreneur \& Startup Incubator (E.S.I)}{Remote}
+      \resumeItemListStart
+        \resumeItem{Developing Scrollogy educational app while co-founding two hardware + AI startups, working on both hardware prototyping and app development.}
+        \resumeItem{Gained hands-on experience in product development, AI tool integration, and go-to-market strategy.}
+        \resumeItem{Won Y Combinator AI Agents Hackathon with team.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Robotics Instructor (BattleBots)}{Jun. 2025 -- Aug. 2025}
+      {iD Tech Camps}{Stanford, UC Berkeley, Santa Clara University}
+      \resumeItemListStart
+        \resumeItem{Taught mechanical design, VEX robotics, and C++ programming to student cohorts while leading daily engineering challenges and weekly BattleBots tournaments.}
+        \resumeItem{Managed inventory across multiple campuses, enforced safety protocols, and coordinated showcases for parents and campers.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Marketing Officer}{June 2024 -- Present}
+      {UCSC Startup Club}{Santa Cruz, CA}
+      \resumeItemListStart
+        \resumeItem{Led rebranding of SCEE into Startup Club by managing Instagram presence, creating content, and coordinating distribution to grow visibility.}
+        \resumeItem{Helped establish startup bootcamp model guiding students from ideation through product development with structured pitch events, mentorship, and partnerships supporting revenue-generating businesses.}
+      \resumeItemListEnd
+      
+    \resumeSubheading
+      {ITS Service Desk Technician}{Aug 2024 -- Present}
+      {UC Santa Cruz}{Santa Cruz, CA}
+      \resumeItemListStart
+        \resumeItem{Handled ticket triage, call routing, and issue resolution using ServiceNow, leveraging knowledge base to support teams across UC Santa Cruz.}
+        \resumeItem{Provided technical troubleshooting and customer service for hardware, software, and network connectivity issues.}
+        \resumeItem{Maintained detailed documentation of technical issues and resolutions to improve knowledge base resources.}
+      \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{FitnessFormulation Business} $|$ \emph{Fitness Consultation Service}}{Mar. 2023 -- Present}
+          \resumeItemListStart
+            \resumeItem{Founded and created website for online business creating personalized workout plans for customers, tailored to their needs, goals, constraints, and criteria.}
+            \resumeItem{Managed end-to-end operations including website development, customer acquisition, and service delivery.}
+          \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {UC Santa Cruz}{Santa Cruz, California}
+      {Bachelor of Science in Electrical Engineering}{Sep. 2024 -- Present}
+      \resumeItemListStart
+        \resumeItem{Junior Standing (Anticipated Graduation: 2028)}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Leigh High School}{San Jose, California}
+      {High School Diploma}{Aug. 2020 -- Jun. 2024}
+  \resumeSubHeadingListEnd
+
+%-------------------------------------------
+\end{document}

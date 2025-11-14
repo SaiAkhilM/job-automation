@@ -990,46 +990,17 @@ async def get_resume_html(request: Dict[str, Any]):
 
         # Get AI-tailored version
         if enhanced_llm:
-            # Transform master resume structure to match what tailoring expects
-            # The tailoring code expects: experience, projects, skills, summary
-            # But master resume has: work_experience, featured_projects, technical_skills, objective
-            resume_sections_for_tailoring = {
-                "experience": original_content.get("work_experience", []),
-                "projects": original_content.get("featured_projects", []) + original_content.get("additional_projects", []),
-                "skills": original_content.get("technical_skills", {}),
-                "summary": original_content.get("objective", ""),
-                "education": original_content.get("education", []),
-                "personal_info": original_content.get("personal_info", {})
-            }
-
+            # Use original_content directly - it already has the correct structure
+            # featured_projects, additional_projects, work_experience, etc.
             tailoring_result = enhanced_llm.tailor_resume_with_best_practices(
-                resume_sections=resume_sections_for_tailoring,
+                resume_sections=original_content,
                 job_data=job_data
             )
 
             if tailoring_result.get("success"):
-                tailored_sections = tailoring_result.get("tailored_sections", {})
-
-                # Handle skills - if tailoring returns a list instead of dict, use original
-                tailored_skills = tailored_sections.get("skills", original_content.get("technical_skills", {}))
-                if isinstance(tailored_skills, list):
-                    # Tailoring returned a list, but we need a dict for technical_skills
-                    # Keep original structure
-                    tailored_skills = original_content.get("technical_skills", {})
-                elif not isinstance(tailored_skills, dict):
-                    # Something else entirely, use original
-                    tailored_skills = original_content.get("technical_skills", {})
-
-                # Transform back to master resume structure
-                tailored_content = {
-                    "personal_info": tailored_sections.get("personal_info", original_content.get("personal_info", {})),
-                    "objective": tailored_sections.get("summary", original_content.get("objective", "")),
-                    "technical_skills": tailored_skills,
-                    "featured_projects": tailored_sections.get("projects", [])[:4],  # First 4 as featured
-                    "work_experience": tailored_sections.get("experience", original_content.get("work_experience", [])),
-                    "additional_projects": tailored_sections.get("projects", [])[4:],  # Rest as additional
-                    "education": tailored_sections.get("education", original_content.get("education", []))
-                }
+                # Tailored sections already has the correct structure (filtered!)
+                # No transformation needed - it already has featured_projects, additional_projects, work_experience
+                tailored_content = tailoring_result.get("tailored_sections", original_content)
             else:
                 # Fallback to original if AI fails
                 logger.warning(f"AI tailoring failed, using original content: {tailoring_result.get('error', 'Unknown error')}")
@@ -1076,6 +1047,13 @@ async def finalize_pdf(request: Dict[str, Any]):
 
         edited_html = request.get("edited_html", "")
         job_data = request.get("job_data", {})
+
+        # Ensure job_data is a dict, not a list
+        if isinstance(job_data, list):
+            # If it's a list, try to get the first element
+            job_data = job_data[0] if job_data else {}
+        elif not isinstance(job_data, dict):
+            job_data = {}
 
         if not edited_html:
             return {
@@ -1141,6 +1119,9 @@ async def finalize_pdf(request: Dict[str, Any]):
         latex_compiler = LaTeXCompiler()
         company = job_data.get("company", "Company")
         position = job_data.get("job_title", "Position")
+
+        logger.info(f"Finalizing PDF for {company} - {position}")
+        logger.debug(f"Job data keys: {job_data.keys() if isinstance(job_data, dict) else 'Not a dict'}")
 
         pdf_url = latex_compiler.compile_resume(content, company, position)
 
