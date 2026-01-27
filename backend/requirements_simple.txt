@@ -9,7 +9,7 @@ openai>=1.6.1
 # PDF Processing
 reportlab==4.0.7
 PyPDF2==3.0.1
-python-multipart==0.0.6
+python-multipart==0.0.22
 
 # Testing
 pytest==7.4.3
