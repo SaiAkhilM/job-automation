@@ -4,7 +4,7 @@ uvicorn[standard]==0.24.0
 python-dotenv==1.0.0
 
 # AI and LLM
-langchain==0.0.350
+langchain==1.3.9
 openai>=1.6.1
 langchain-openai>=0.0.2
 
